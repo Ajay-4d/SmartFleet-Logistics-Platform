@@ -2,7 +2,7 @@ name: FleetFlow CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, balaji-ajay-intelligent-fleet-management ]
   pull_request:
     branches: [ main ]
 
