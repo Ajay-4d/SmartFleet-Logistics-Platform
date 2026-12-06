@@ -39,7 +39,7 @@ class FleetFlowAPITestCase(unittest.TestCase):
     def test_01_health_and_root_endpoint(self):
         resp = self.client.get("/api/health")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json().get("status"), "ok")
+        self.assertTrue(resp.json().get("ok"))
 
     def test_02_jwt_oauth2_password_change_and_reset(self):
         token, headers = self._register_and_auth("jwt-user@fleetflow.test", role="admin", name="JWT Tester")

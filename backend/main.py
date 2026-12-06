@@ -2051,7 +2051,7 @@ async def api_root():
 async def api_health():
     return {
         "ok": True,
-        "service": "FleetFlow Milestone 2 Python FastAPI + WebSockets",
+        "service": "FleetFlow Smart Logistics Platform API (FastAPI + WebSockets)",
         "wsClients": len(ws_manager.active_connections),
     }
 
