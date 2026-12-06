@@ -9,7 +9,10 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-config.set_main_option("sqlalchemy.url", os.environ.get("DATABASE_URL", DATABASE_URL))
+raw_db_url = os.environ.get("DATABASE_URL", DATABASE_URL)
+if raw_db_url.startswith("postgres://"):
+    raw_db_url = raw_db_url.replace("postgres://", "postgresql://", 1)
+config.set_main_option("sqlalchemy.url", raw_db_url)
 target_metadata = Base.metadata
 
 

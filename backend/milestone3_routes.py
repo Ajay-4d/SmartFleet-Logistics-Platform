@@ -123,6 +123,16 @@ MILESTONE3_SEED: Dict[str, Any] = {
             "replacementParts": "Alternator V-belt, tensioner pulley",
             "status": "Completed",
         },
+        {"id": "WO-075", "vehicle": "VH-1042", "vehiclePlate": "KA 03 MN 4821", "name": "Mercedes Sprinter", "category": "Engine Servicing", "service": "Engine Servicing", "description": "ECU firmware & turbo boost check.", "due": "2026-11-12", "scheduledDate": "2026-11-12", "completedDate": "2026-11-12", "serviceCentre": "Whitefield Star Commercial", "estimatedCost": 9500.0, "actualCost": 9200.0, "replacementParts": "Boost pressure sensor", "status": "Completed"},
+        {"id": "WO-074", "vehicle": "VH-1019", "vehiclePlate": "KA 02 EF 3654", "name": "Force Traveller", "category": "General Servicing", "service": "General Servicing", "description": "35,000 km periodic inspection & AC filter clean.", "due": "2026-12-14", "scheduledDate": "2026-12-14", "completedDate": None, "serviceCentre": "Indiranagar Fleet Garage", "estimatedCost": 4800.0, "actualCost": 0.0, "replacementParts": "Cabin air filter", "status": "Scheduled"},
+        {"id": "WO-073", "vehicle": "VH-1018", "vehiclePlate": "KA 01 GH 5120", "name": "Eicher Pro 2049", "category": "Oil Change", "service": "Oil Change", "description": "Transmission & differential oil top-up.", "due": "2026-12-09", "scheduledDate": "2026-12-09", "completedDate": None, "serviceCentre": "Hebbal Eicher Care", "estimatedCost": 5600.0, "actualCost": 0.0, "replacementParts": "80W-90 Gear Oil 6L", "status": "Scheduled"},
+        {"id": "WO-071", "vehicle": "VH-1016", "vehiclePlate": "KA 05 LM 6239", "name": "Tata 407 Gold", "category": "Tyre Replacement", "service": "Tyre Replacement", "description": "Front tyre pair balancing and rotation.", "due": "2026-12-18", "scheduledDate": "2026-12-18", "completedDate": None, "serviceCentre": "Koramangala Tyre Hub", "estimatedCost": 8900.0, "actualCost": 0.0, "replacementParts": "2x Apollo EnduRace", "status": "Scheduled"},
+        {"id": "WO-070", "vehicle": "VH-1015", "vehiclePlate": "KA 03 NP 1945", "name": "Maruti Super Carry", "category": "General Servicing", "service": "General Servicing", "description": "CNG kit leak test & spark plug service.", "due": "2026-11-18", "scheduledDate": "2026-11-18", "completedDate": "2026-11-18", "serviceCentre": "Jayanagar Auto Works", "estimatedCost": 3100.0, "actualCost": 3050.0, "replacementParts": "Iridium spark plugs", "status": "Completed"},
+        {"id": "WO-068", "vehicle": "VH-1013", "vehiclePlate": "KA 01 EV 7701", "name": "Tata Ultra T.7 Electric", "category": "General Servicing", "service": "General Servicing", "description": "HV battery thermal coolant check & BMS scan.", "due": "2026-12-22", "scheduledDate": "2026-12-22", "completedDate": None, "serviceCentre": "Whitefield EV Pro Centre", "estimatedCost": 3800.0, "actualCost": 0.0, "replacementParts": "Dielectric coolant 2L", "status": "Scheduled"},
+        {"id": "WO-067", "vehicle": "VH-1012", "vehiclePlate": "KA 04 ST 4509", "name": "Mahindra Furio 7", "category": "Engine Servicing", "service": "Engine Servicing", "description": "DEF dosing unit calibration & EGR clean.", "due": "2026-12-24", "scheduledDate": "2026-12-24", "completedDate": None, "serviceCentre": "Yelahanka Commercial Hub", "estimatedCost": 7400.0, "actualCost": 0.0, "replacementParts": "EGR gasket kit", "status": "Scheduled"},
+        {"id": "WO-066", "vehicle": "VH-1011", "vehiclePlate": "KA 51 UV 6624", "name": "Ashok Leyland Bada Dost", "category": "Oil Change", "service": "Oil Change", "description": "30,000 km oil & fuel water-separator service.", "due": "2026-11-15", "scheduledDate": "2026-11-15", "completedDate": "2026-11-15", "serviceCentre": "KR Puram Fleet Bay", "estimatedCost": 4100.0, "actualCost": 3980.0, "replacementParts": "Oil filter, fuel filter", "status": "Completed"},
+        {"id": "WO-065", "vehicle": "VH-1010", "vehiclePlate": "KA 02 WX 9183", "name": "Tata Intra V30", "category": "Engine Servicing", "service": "Engine Servicing", "description": "Clutch plate overhaul and flywheel resurfacing.", "due": "2026-11-29", "scheduledDate": "2026-11-29", "completedDate": None, "serviceCentre": "Rajajinagar Commercial Care", "estimatedCost": 12400.0, "actualCost": 0.0, "replacementParts": "Clutch assembly kit", "status": "In Progress"},
+        {"id": "WO-064", "vehicle": "VH-1009", "vehiclePlate": "KA 05 YZ 5074", "name": "Isuzu D-Max S-Cab", "category": "Brake Inspection", "service": "Brake Inspection", "description": "ABS sensor diagnostic & rear drum cleaning.", "due": "2026-12-27", "scheduledDate": "2026-12-27", "completedDate": None, "serviceCentre": "Banashankari Service Bay", "estimatedCost": 3600.0, "actualCost": 0.0, "replacementParts": "Brake cleaner, wheel bearing grease", "status": "Scheduled"},
     ],
     "assignments": [
         {
@@ -169,6 +179,17 @@ MILESTONE3_SEED: Dict[str, Any] = {
             "status": "Completed",
             "notes": "Hebbal to MG Road completed ahead of ETA",
         },
+        {"id": "ASN-304", "driverId": "DR-138", "driverName": "Vikram Shetty", "vehicleId": "VH-1018", "vehiclePlate": "KA 01 GH 5120", "tripId": "TR-2078", "assignmentDate": "2026-11-25T09:00:00Z", "status": "Active", "notes": "Hebbal to Whitefield industrial run"},
+        {"id": "ASN-305", "driverId": "DR-131", "driverName": "Suresh Babu", "vehicleId": "VH-1016", "vehiclePlate": "KA 05 LM 6239", "tripId": "TR-2077", "assignmentDate": "2026-11-25T09:10:00Z", "status": "Active", "notes": "Koramangala to Electronic City lab delivery"},
+        {"id": "ASN-306", "driverId": "DR-126", "driverName": "Ananya Iyer", "vehicleId": "VH-1014", "vehiclePlate": "KA 41 QR 3381", "tripId": "TR-2076", "assignmentDate": "2026-11-25T09:30:00Z", "status": "Active", "notes": "MG Road to Jayanagar eco dispatch"},
+        {"id": "ASN-307", "driverId": "DR-124", "driverName": "Rohan Kulkarni", "vehicleId": "VH-1013", "vehiclePlate": "KA 01 EV 7701", "tripId": "TR-2075", "assignmentDate": "2026-11-25T08:40:00Z", "status": "Active", "notes": "Marathahalli to Yeshwanthpur EV freight"},
+        {"id": "ASN-308", "driverId": "DR-119", "driverName": "Kavitha Menon", "vehicleId": "VH-1011", "vehiclePlate": "KA 51 UV 6624", "tripId": "TR-2074", "assignmentDate": "2026-11-25T09:35:00Z", "status": "Active", "notes": "KR Puram to Indiranagar telecom cargo"},
+        {"id": "ASN-309", "driverId": "DR-129", "driverName": "Deepak Verma", "vehicleId": "VH-1015", "vehiclePlate": "KA 03 NP 1945", "tripId": "TR-2073", "assignmentDate": "2026-11-25T09:25:00Z", "status": "Active", "notes": "HSR Layout to MG Road CNG courier"},
+        {"id": "ASN-310", "driverId": "DR-135", "driverName": "Karthik Reddy", "vehicleId": "VH-1017", "vehiclePlate": "KA 53 JK 8412", "tripId": "TR-2072", "assignmentDate": "2026-11-25T07:20:00Z", "status": "Completed", "notes": "Peenya to Yeshwanthpur heavy switchgear"},
+        {"id": "ASN-311", "driverId": "DR-129", "driverName": "Deepak Verma", "vehicleId": "VH-1015", "vehiclePlate": "KA 03 NP 1945", "tripId": "TR-2071", "assignmentDate": "2026-11-25T07:35:00Z", "status": "Completed", "notes": "Jayanagar to Banashankari morning route"},
+        {"id": "ASN-312", "driverId": "DR-121", "driverName": "Manoj Gowda", "vehicleId": "VH-1012", "vehiclePlate": "KA 04 ST 4509", "tripId": "TR-2070", "assignmentDate": "2026-11-25T08:00:00Z", "status": "Completed", "notes": "Yelahanka to Hebbal morning shuttle"},
+        {"id": "ASN-313", "driverId": "DR-117", "driverName": "Farhan Ali", "vehicleId": "VH-1009", "vehiclePlate": "KA 05 YZ 5074", "tripId": "TR-2069", "assignmentDate": "2026-11-25T09:05:00Z", "status": "Scheduled", "notes": "Banashankari to Koramangala afternoon batch"},
+        {"id": "ASN-314", "driverId": "DR-121", "driverName": "Manoj Gowda", "vehicleId": "VH-1012", "vehiclePlate": "KA 04 ST 4509", "tripId": "TR-2068", "assignmentDate": "2026-11-25T09:10:00Z", "status": "Scheduled", "notes": "Bommanahalli to Whitefield heavy haul"},
     ],
     "maintenanceAlerts": [
         {
@@ -264,6 +285,16 @@ MILESTONE3_SEED: Dict[str, Any] = {
             "odometerKm": 51420,
             "notes": "Koramangala Depot",
         },
+        {"id": "FUEL-406", "vehicleId": "VH-1018", "vehiclePlate": "KA 01 GH 5120", "vehicleName": "Eicher Pro 2049", "fuelType": "Diesel", "quantityLiters": 64.0, "pricePerLitre": 91.5, "totalExpenditure": 5856.0, "refuellingDate": "2026-11-24", "odometerKm": 48920, "notes": "Hebbal IOCL Pump"},
+        {"id": "FUEL-407", "vehicleId": "VH-1017", "vehiclePlate": "KA 53 JK 8412", "vehicleName": "BharatBenz 1217C", "fuelType": "Diesel", "quantityLiters": 95.0, "pricePerLitre": 91.4, "totalExpenditure": 8683.0, "refuellingDate": "2026-11-23", "odometerKm": 71400, "notes": "Peenya Industrial Fuel Hub"},
+        {"id": "FUEL-408", "vehicleId": "VH-1016", "vehiclePlate": "KA 05 LM 6239", "vehicleName": "Tata 407 Gold", "fuelType": "Diesel", "quantityLiters": 55.0, "pricePerLitre": 91.5, "totalExpenditure": 5032.5, "refuellingDate": "2026-11-22", "odometerKm": 59200, "notes": "Koramangala BPCL"},
+        {"id": "FUEL-409", "vehicleId": "VH-1015", "vehiclePlate": "KA 03 NP 1945", "vehicleName": "Maruti Super Carry", "fuelType": "CNG", "quantityLiters": 18.0, "pricePerLitre": 84.0, "totalExpenditure": 1512.0, "refuellingDate": "2026-11-25", "odometerKm": 18450, "notes": "Jayanagar GAIL CNG"},
+        {"id": "FUEL-410", "vehicleId": "VH-1014", "vehiclePlate": "KA 41 QR 3381", "vehicleName": "Piaggio Porter 1000", "fuelType": "CNG", "quantityLiters": 21.0, "pricePerLitre": 84.0, "totalExpenditure": 1764.0, "refuellingDate": "2026-11-24", "odometerKm": 24110, "notes": "MG Road CNG Station"},
+        {"id": "FUEL-411", "vehicleId": "VH-1013", "vehiclePlate": "KA 01 EV 7701", "vehicleName": "Tata Ultra T.7 Electric", "fuelType": "Electric", "quantityLiters": 110.0, "pricePerLitre": 11.5, "totalExpenditure": 1265.0, "refuellingDate": "2026-11-25", "odometerKm": 14300, "notes": "Marathahalli DC Fast Charger (kWh)"},
+        {"id": "FUEL-412", "vehicleId": "VH-1012", "vehiclePlate": "KA 04 ST 4509", "vehicleName": "Mahindra Furio 7", "fuelType": "Diesel", "quantityLiters": 72.0, "pricePerLitre": 91.5, "totalExpenditure": 6588.0, "refuellingDate": "2026-11-21", "odometerKm": 46700, "notes": "Yelahanka HPCL"},
+        {"id": "FUEL-413", "vehicleId": "VH-1011", "vehiclePlate": "KA 51 UV 6624", "vehicleName": "Ashok Leyland Bada Dost", "fuelType": "Diesel", "quantityLiters": 42.0, "pricePerLitre": 91.5, "totalExpenditure": 3843.0, "refuellingDate": "2026-11-24", "odometerKm": 32900, "notes": "KR Puram Shell"},
+        {"id": "FUEL-414", "vehicleId": "VH-1009", "vehiclePlate": "KA 05 YZ 5074", "vehicleName": "Isuzu D-Max S-Cab", "fuelType": "Diesel", "quantityLiters": 48.0, "pricePerLitre": 91.5, "totalExpenditure": 4392.0, "refuellingDate": "2026-11-23", "odometerKm": 21950, "notes": "Banashankari IOCL"},
+        {"id": "FUEL-415", "vehicleId": "VH-1010", "vehiclePlate": "KA 02 WX 9183", "vehicleName": "Tata Intra V30", "fuelType": "Diesel", "quantityLiters": 34.0, "pricePerLitre": 91.5, "totalExpenditure": 3111.0, "refuellingDate": "2026-11-22", "odometerKm": 54600, "notes": "Rajajinagar Fleet Pump"},
     ],
     "periodicReports": [],
     "jobLogs": [],
@@ -274,6 +305,13 @@ def ensure_milestone3_seed(db: Dict[str, Any]) -> None:
     for key, val in MILESTONE3_SEED.items():
         if key not in db or db[key] is None:
             db[key] = [dict(item) for item in val] if isinstance(val, list) else val
+    if not db.get("_m3Seed15Applied"):
+        for key in ("maintenance", "assignments", "maintenanceAlerts", "fuelTransactions"):
+            existing_ids = {item.get("id") for item in db.get(key, []) if isinstance(item, dict)}
+            for seed_item in MILESTONE3_SEED.get(key, []):
+                if seed_item.get("id") not in existing_ids:
+                    db[key].append(dict(seed_item))
+        db["_m3Seed15Applied"] = True
     # Normalize existing maintenance items to include Milestone 3 fields
     vehicles_by_id = {v["id"]: v for v in db.get("vehicles", [])}
     for m in db.get("maintenance", []):
@@ -1226,13 +1264,20 @@ def create_milestone3_router(
     # =========================================================================
     # TASK 7: Celery & Redis Background Jobs
     # =========================================================================
+    def _connect_redis(timeout: float = 2.5):
+        import redis
+        raw_url = os.environ.get("REDIS_URL", "redis://localhost:6379/0").strip().replace('"', '').replace("'", "")
+        if raw_url.startswith("rediss://"):
+            base_url = raw_url.split("?", 1)[0].strip()
+            return redis.from_url(base_url, socket_connect_timeout=timeout, ssl_cert_reqs=None)
+        return redis.from_url(raw_url, socket_connect_timeout=timeout)
+
     @router.get("/api/jobs/status")
     async def get_jobs_status(user: Dict[str, Any] = Depends(get_current_user)):
         ensure_milestone3_seed(db)
         redis_connected = False
         try:
-            import redis
-            r = redis.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379/0"), socket_connect_timeout=0.5)
+            r = _connect_redis(2.5)
             redis_connected = bool(r.ping())
         except Exception:
             redis_connected = False
@@ -1268,8 +1313,7 @@ def create_milestone3_router(
         dispatched_via = "local_fallback"
         result: Any = None
         try:
-            import redis
-            r = redis.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379/0"), socket_connect_timeout=0.4)
+            r = _connect_redis(2.5)
             if r.ping():
                 async_res = celery_task.delay()
                 dispatched_via = f"celery:{async_res.id}"
@@ -1292,5 +1336,51 @@ def create_milestone3_router(
         del db["jobLogs"][30:]
         save_db()
         return {"ok": True, "log": log_entry, "result": result}
+
+    @router.get("/api/reports/export")
+    async def export_general_fleet_report(
+        format: str = Query(default="pdf"),
+        user: Dict[str, Any] = Depends(get_current_user),
+    ):
+        ensure_milestone3_seed(db)
+        vehicles = db.get("vehicles", [])
+        trips = db.get("trips", [])
+        drivers = db.get("drivers", [])
+        on_route = sum(1 for v in vehicles if v.get("status") == "On route")
+        delivered = sum(1 for t in trips if t.get("status") == "Delivered")
+        util_pct = round((on_route / len(vehicles)) * 100, 1) if vehicles else 0.0
+        comp_pct = round((delivered / len(trips)) * 100, 1) if trips else 0.0
+
+        headers = ["Vehicle ID", "Vehicle Name", "Plate", "Type", "Driver", "Status", "Fuel %", "Mileage (km)"]
+        rows = [
+            [
+                v.get("id", ""),
+                v.get("name", ""),
+                v.get("plate", ""),
+                v.get("type", ""),
+                v.get("driver", "Unassigned"),
+                v.get("status", ""),
+                f"{v.get('fuel', 0)}%",
+                str(v.get("mileage", 0)),
+            ]
+            for v in vehicles
+        ]
+        summary_line = (
+            f"Vehicles: {len(vehicles)} (Utilization {util_pct}%) | "
+            f"Drivers: {len(drivers)} | Trips Delivered: {delivered}/{len(trips)} ({comp_pct}%)"
+        )
+        if format.lower() == "pdf":
+            raw = _pdf_bytes("FleetFlow Fleet & Delivery Performance Report", summary_line, headers, rows)
+            return StreamingResponse(
+                io.BytesIO(raw),
+                media_type="application/pdf",
+                headers={"Content-Disposition": "attachment; filename=fleetflow-operational-report.pdf"},
+            )
+        raw = _xlsx_bytes("Fleet Report", headers, rows)
+        return StreamingResponse(
+            io.BytesIO(raw),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": "attachment; filename=fleetflow-operational-report.xlsx"},
+        )
 
     return router

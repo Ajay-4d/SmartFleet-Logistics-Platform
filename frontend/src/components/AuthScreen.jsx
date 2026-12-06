@@ -25,6 +25,7 @@ export default function AuthScreen({ initialMode = 'login', onBackHome, onAuthen
   const [error, setError] = useState('');
 
   const isRegister = mode === 'register';
+  const isReset = mode === 'reset';
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
@@ -36,6 +37,17 @@ export default function AuthScreen({ initialMode = 'login', onBackHome, onAuthen
     setError('');
     setLoading(true);
     try {
+      if (isReset) {
+        const res = await apiRequest(
+          '/api/auth/reset-password',
+          { method: 'POST', body: JSON.stringify({ email, newPassword: password }) },
+          ''
+        );
+        onToast(res.message || 'Password reset successfully. Please sign in.');
+        setPassword('');
+        switchMode('login');
+        return;
+      }
       const payload = isRegister
         ? { name, email, password, role, ...(avatar ? { avatar } : {}) }
         : { email, password };
@@ -146,19 +158,25 @@ export default function AuthScreen({ initialMode = 'login', onBackHome, onAuthen
             fleet<span>flow</span>
           </div>
           <div className="auth-kicker">
-            {isRegister ? 'A GOOD PLACE TO GET MOVING' : 'YOUR WORKSPACE IS READY'}
+            {isRegister
+              ? 'A GOOD PLACE TO GET MOVING'
+              : isReset
+                ? 'ACCOUNT RECOVERY'
+                : 'YOUR WORKSPACE IS READY'}
           </div>
-          <h2>{isRegister ? 'Make it yours.' : 'Welcome back.'}</h2>
+          <h2>{isRegister ? 'Make it yours.' : isReset ? 'Reset password.' : 'Welcome back.'}</h2>
           <p className="auth-intro">
             {isRegister
               ? 'Set up your workspace and choose how you’ll use FleetFlow.'
-              : 'Sign in to pick up where your team left off.'}
+              : isReset
+                ? 'Enter your work email and choose a new password (8+ characters).'
+                : 'Sign in to pick up where your team left off.'}
           </p>
 
           <div className="auth-tabs">
             <button
               type="button"
-              className={`auth-tab ${!isRegister ? 'selected' : ''}`}
+              className={`auth-tab ${!isRegister && !isReset ? 'selected' : ''}`}
               onClick={() => switchMode('login')}
             >
               Sign in
@@ -268,14 +286,14 @@ export default function AuthScreen({ initialMode = 'login', onBackHome, onAuthen
             </div>
 
             <div className="auth-field">
-              <label htmlFor="auth-password">Password</label>
+              <label htmlFor="auth-password">{isReset ? 'New password' : 'Password'}</label>
               <div className="input-shell">
                 <span>⌑</span>
                 <input
                   id="auth-password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
-                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                  autoComplete={isRegister || isReset ? 'new-password' : 'current-password'}
                   placeholder="At least 8 characters"
                   minLength={8}
                   required
@@ -316,7 +334,7 @@ export default function AuthScreen({ initialMode = 'login', onBackHome, onAuthen
               </div>
             )}
 
-            {!isRegister && (
+            {!isRegister && !isReset && (
               <div className="auth-extras">
                 <label className="remember-choice">
                   <input
@@ -330,7 +348,7 @@ export default function AuthScreen({ initialMode = 'login', onBackHome, onAuthen
                 <button
                   type="button"
                   className="forgot-password"
-                  onClick={() => onToast('Ask your workspace administrator to reset your password.')}
+                  onClick={() => switchMode('reset')}
                 >
                   Forgot password?
                 </button>
@@ -342,10 +360,14 @@ export default function AuthScreen({ initialMode = 'login', onBackHome, onAuthen
                 {loading
                   ? isRegister
                     ? 'Setting up your account…'
-                    : 'Signing you in…'
+                    : isReset
+                      ? 'Updating password…'
+                      : 'Signing you in…'
                   : isRegister
                     ? 'Create my account'
-                    : 'Sign in to your workspace'}
+                    : isReset
+                      ? 'Update password'
+                      : 'Sign in to your workspace'}
               </span>
               <i>→</i>
             </button>
@@ -357,9 +379,9 @@ export default function AuthScreen({ initialMode = 'login', onBackHome, onAuthen
           </form>
 
           <div className="auth-switch">
-            {isRegister ? (
+            {isRegister || isReset ? (
               <>
-                Already have an account?{' '}
+                {isReset ? 'Remembered your password?' : 'Already have an account?'}{' '}
                 <button type="button" onClick={() => switchMode('login')}>
                   Sign in <span>→</span>
                 </button>

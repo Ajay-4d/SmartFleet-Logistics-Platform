@@ -1,6 +1,27 @@
 import os
+from pathlib import Path
 from celery import Celery
 from celery.schedules import crontab
+
+
+def _load_local_env_files() -> None:
+    root = Path(__file__).resolve().parent
+    initial_env = set(os.environ.keys())
+    for env_path in (root.parent / ".env", root / ".env"):
+        if not env_path.exists():
+            continue
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key and key not in initial_env:
+                os.environ[key] = val
+
+
+_load_local_env_files()
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", REDIS_URL)

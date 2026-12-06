@@ -21,9 +21,35 @@ export async function apiRequest(url, options = {}, token = getStoredToken()) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(url, { ...options, headers });
-  const value = await response.json();
-  if (!response.ok) throw new Error(value.error || 'Something went wrong');
+  const raw = await response.text();
+  let value = {};
+  try {
+    value = raw ? JSON.parse(raw) : {};
+  } catch {
+    value = { error: raw || `Request failed (${response.status})` };
+  }
+  if (!response.ok) throw new Error(value.error || value.detail || `Request failed (${response.status})`);
   return value;
+}
+
+export async function downloadAuthorizedFile(url, filename, token = getStoredToken()) {
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  const response = await fetch(url, { headers });
+  if (!response.ok) {
+    let message = 'Export failed';
+    try {
+      const err = await response.json();
+      message = err.error || err.detail || message;
+    } catch {}
+    throw new Error(message);
+  }
+  const blob = await response.blob();
+  const blobUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(blobUrl);
 }
 
 export function initials(name) {

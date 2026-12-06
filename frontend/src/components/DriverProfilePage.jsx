@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Tilt3DCard from './Tilt3DCard';
 import { apiRequest, readAvatarFile } from '../api';
 
@@ -16,6 +16,9 @@ export default function DriverProfilePage({
   const [editing, setEditing] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(driver?.vehicle || 'Unassigned');
+  const [attendanceLogs, setAttendanceLogs] = useState([]);
+  const [activityLogs, setActivityLogs] = useState([]);
+  const [attBusy, setAttBusy] = useState(false);
   const [formState, setFormState] = useState({
     name: driver?.name || '',
     phone: driver?.phone || '',
@@ -27,6 +30,50 @@ export default function DriverProfilePage({
     licenseExpiryDate: driver?.licenseExpiryDate || 'Jan 10, 2029',
     status: driver?.status || 'Available'
   });
+
+  const loadDriverLogs = useCallback(async () => {
+    if (!driver?.id || !token) return;
+    try {
+      const res = await apiRequest(`/api/drivers/${encodeURIComponent(driver.id)}/logs`, {}, token);
+      setAttendanceLogs(res.attendance || []);
+      setActivityLogs(res.activities || []);
+    } catch {}
+  }, [driver?.id, token]);
+
+  useEffect(() => {
+    setSelectedVehicle(driver?.vehicle || 'Unassigned');
+    setFormState({
+      name: driver?.name || '',
+      phone: driver?.phone || '',
+      email: driver?.email || '',
+      address: driver?.address || '',
+      emergencyContact: driver?.emergencyContact || '',
+      license: driver?.license || '',
+      licenseType: driver?.licenseType || 'Commercial (HMV)',
+      licenseExpiryDate: driver?.licenseExpiryDate || 'Jan 10, 2029',
+      status: driver?.status || 'Available'
+    });
+    loadDriverLogs();
+  }, [driver?.id, loadDriverLogs]);
+
+  const handleAttendanceAction = async (action) => {
+    if (!driver?.id) return;
+    setAttBusy(true);
+    try {
+      await apiRequest(
+        `/api/drivers/${encodeURIComponent(driver.id)}/attendance`,
+        { method: 'POST', body: JSON.stringify({ action }) },
+        token
+      );
+      await loadDriverLogs();
+      await onRefresh?.();
+      onToast?.(`Attendance recorded: ${action}`);
+    } catch (err) {
+      onToast?.(err.message);
+    } finally {
+      setAttBusy(false);
+    }
+  };
 
   if (!driver) {
     return (
@@ -612,6 +659,106 @@ export default function DriverProfilePage({
           </table>
         </div>
       </section>
+
+      {/* Attendance Monitoring & Activity Logs */}
+      <div className="dp-grid" style={{ marginTop: '18px' }}>
+        <section className="panel dp-info-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div>
+              <h3>🕒 Attendance Monitoring</h3>
+              <small style={{ color: '#64748b' }}>Shift check-in/out &amp; leave records</small>
+            </div>
+            {(canManage || activeUser?.name === driver.name) && (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="button button-primary"
+                  style={{ padding: '6px 12px', fontSize: 12 }}
+                  disabled={attBusy}
+                  onClick={() => handleAttendanceAction('Clock In')}
+                >
+                  Clock In
+                </button>
+                <button
+                  type="button"
+                  className="button button-outline"
+                  style={{ padding: '6px 12px', fontSize: 12 }}
+                  disabled={attBusy}
+                  onClick={() => handleAttendanceAction('Clock Out')}
+                >
+                  Clock Out
+                </button>
+                <button
+                  type="button"
+                  className="button button-outline"
+                  style={{ padding: '6px 12px', fontSize: 12 }}
+                  disabled={attBusy}
+                  onClick={() => handleAttendanceAction('On Leave')}
+                >
+                  Mark Leave
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>DATE</th>
+                  <th>CHECK IN</th>
+                  <th>CHECK OUT</th>
+                  <th>HOURS</th>
+                  <th>STATUS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attendanceLogs.length ? (
+                  attendanceLogs.slice(0, 6).map((a) => (
+                    <tr key={a.id}>
+                      <td>{a.date}</td>
+                      <td>{a.checkIn}</td>
+                      <td>{a.checkOut}</td>
+                      <td>{a.hoursWorked}h</td>
+                      <td>
+                        <span className={`status-pill ${a.status === 'Present' ? 'available' : 'delayed'}`}>
+                          {a.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="empty-state">No attendance records yet.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="panel dp-info-card">
+          <h3>📜 Driver Activity Log</h3>
+          <small style={{ color: '#64748b', display: 'block', marginBottom: 12 }}>
+            Recent shift, verification, and status events
+          </small>
+          <div className="notification-stack" style={{ gap: 8 }}>
+            {activityLogs.length ? (
+              activityLogs.slice(0, 6).map((act) => (
+                <article key={act.id} style={{ padding: '10px 12px' }}>
+                  <span className="notice-icon violet">•</span>
+                  <div>
+                    <b>{act.action}</b>
+                    <p>{act.detail}</p>
+                  </div>
+                  <small>{act.actor}</small>
+                </article>
+              ))
+            ) : (
+              <div className="empty-state">No activity logged yet.</div>
+            )}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

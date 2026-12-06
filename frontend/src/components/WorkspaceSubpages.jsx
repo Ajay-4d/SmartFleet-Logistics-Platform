@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Tilt3DCard from './Tilt3DCard';
 import DriverProfilePage from './DriverProfilePage';
 import {
@@ -14,7 +14,265 @@ import {
   MaintenanceAlertsReportsPage,
   MaintenanceManagementPage
 } from './Milestone3Modules';
-import { apiRequest, initials } from '../api';
+import { apiRequest, downloadAuthorizedFile, initials } from '../api';
+
+function NotificationsConsole({ token, state, activeUser, onToast }) {
+  const [channelState, setChannelState] = useState({
+    in_app: true,
+    email: true,
+    sms: true,
+    push: true
+  });
+  const [recipient, setRecipient] = useState(activeUser?.email || '');
+  const [phone, setPhone] = useState('');
+  const [customTitle, setCustomTitle] = useState('');
+  const [customMsg, setCustomMsg] = useState('');
+  const [logs, setLogs] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [pushPerm, setPushPerm] = useState(() =>
+    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
+  );
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const data = await apiRequest('/api/notifications', {}, token);
+      setLogs(data.logs || []);
+    } catch {}
+  }, [token]);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
+
+  const requestPushPermission = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      onToast('Browser notifications are not supported here.');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    setPushPerm(perm);
+    onToast(perm === 'granted' ? 'Browser Push notifications enabled!' : `Browser Push status: ${perm}`);
+  };
+
+  const selectedChannels = Object.entries(channelState)
+    .filter(([, enabled]) => enabled)
+    .map(([key]) => key);
+
+  const dispatchAlert = async (title, message) => {
+    if (!selectedChannels.length) {
+      onToast('Select at least one notification channel.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiRequest(
+        '/api/notifications/dispatch',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            title,
+            message,
+            channels: selectedChannels,
+            recipient: recipient || activeUser?.email,
+            phone
+          })
+        },
+        token
+      );
+      await loadNotifications();
+      onToast(`Notification dispatched via ${selectedChannels.join(', ')}.`);
+    } catch (err) {
+      onToast(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const alerts = [
+    ...state.trips
+      .filter((t) => t.status === 'Delayed')
+      .map((t) => ({
+        id: `trip-${t.id}`,
+        icon: '!',
+        title: `Trip ${t.id} is delayed`,
+        text: `${t.from} to ${t.to} · ${t.driver} (ETA ${t.eta})`,
+        tone: 'amber'
+      })),
+    ...state.maintenance
+      .filter((m) => m.status !== 'Complete' && m.status !== 'Completed')
+      .map((m) => ({
+        id: `maint-${m.id}`,
+        icon: '⚙',
+        title: `Service due ${m.due || m.scheduledDate || ''}`,
+        text: `${m.name || m.vehicle} · ${m.service || m.category}`,
+        tone: 'violet'
+      })),
+    ...state.vehicles
+      .filter((v) => v.fuel < 40)
+      .map((v) => ({
+        id: `fuel-${v.id}`,
+        icon: '⌁',
+        title: 'Fuel level is low',
+        text: `${v.name} · ${v.fuel}% remaining`,
+        tone: 'rose'
+      }))
+  ];
+
+  return (
+    <>
+      <PageHeading
+        kicker="MULTI-CHANNEL INBOX"
+        title="Notifications & Alert Dispatch"
+        desc="Monitor operational alerts and dispatch across In-App, Email, SMS, and Push channels."
+      />
+
+      <section className="panel" style={{ padding: 18, marginBottom: 18 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+          <div>
+            <b>Delivery Channels</b>
+            <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+              Choose active channels for alert broadcasting
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+            {[
+              ['in_app', 'In-App'],
+              ['email', 'Email'],
+              ['sms', 'SMS'],
+              ['push', 'Push']
+            ].map(([key, label]) => (
+              <label key={key} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600 }}>
+                <input
+                  type="checkbox"
+                  checked={channelState[key]}
+                  onChange={(e) => setChannelState((prev) => ({ ...prev, [key]: e.target.checked }))}
+                />
+                {label}
+              </label>
+            ))}
+            {pushPerm !== 'granted' && pushPerm !== 'unsupported' && (
+              <button
+                type="button"
+                className="button button-outline"
+                style={{ padding: '5px 10px', fontSize: 12 }}
+                onClick={requestPushPermission}
+              >
+                🔔 Enable Browser Push
+              </button>
+            )}
+          </div>
+        </div>
+
+        <form
+          className="form-fields"
+          style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', alignItems: 'center' }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!customMsg.trim()) return;
+            dispatchAlert(customTitle.trim() || 'FleetFlow Operations Broadcast', customMsg.trim());
+            setCustomTitle('');
+            setCustomMsg('');
+          }}
+        >
+          <input
+            type="email"
+            placeholder="Recipient email"
+            value={recipient}
+            onChange={(e) => setRecipient(e.target.value)}
+          />
+          <input
+            type="tel"
+            placeholder="SMS phone (e.g. +919845011234)"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+          <input
+            type="text"
+            placeholder="Alert title (optional)"
+            value={customTitle}
+            onChange={(e) => setCustomTitle(e.target.value)}
+          />
+          <input
+            type="text"
+            placeholder="Broadcast message to drivers / ops team..."
+            value={customMsg}
+            onChange={(e) => setCustomMsg(e.target.value)}
+            required
+          />
+          <button className="button button-primary" type="submit" disabled={busy}>
+            {busy ? 'Sending…' : 'Send Alert'}
+          </button>
+        </form>
+      </section>
+
+      <div className="notification-stack" style={{ marginBottom: 18 }}>
+        {alerts.length ? (
+          alerts.map((a) => (
+            <Tilt3DCard as="article" key={a.id} maxTilt={3}>
+              <span className={`notice-icon ${a.tone}`}>{a.icon}</span>
+              <div style={{ flex: 1 }}>
+                <b>{a.title}</b>
+                <p>{a.text}</p>
+              </div>
+              <button
+                type="button"
+                className="button button-outline"
+                style={{ padding: '6px 12px', fontSize: 12 }}
+                disabled={busy}
+                onClick={() => dispatchAlert(a.title, a.text)}
+              >
+                Dispatch
+              </button>
+            </Tilt3DCard>
+          ))
+        ) : (
+          <div className="empty-state">You’re all caught up. Nice work.</div>
+        )}
+      </div>
+
+      <section className="panel workspace-table">
+        <div className="panel-heading">
+          <div>
+            <h2>Notification Delivery Log</h2>
+            <p>Audit history of In-App, Email, SMS, and Push dispatches.</p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>CHANNEL</th>
+                <th>TITLE</th>
+                <th>RECIPIENT</th>
+                <th>DELIVERY DETAIL</th>
+                <th>STATUS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.length ? (
+                logs.slice(0, 12).map((l) => (
+                  <tr key={l.id}>
+                    <td><span className="status-pill available">{l.channel.toUpperCase()}</span></td>
+                    <td><b>{l.title}</b></td>
+                    <td>{l.recipient}</td>
+                    <td>{l.detail}</td>
+                    <td><span className="status-pill available">{l.status}</span></td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={5} className="empty-state">
+                    No notifications dispatched yet. Click Dispatch on any alert above to test Email/SMS/Push delivery.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+}
 
 function PageHeading({ kicker, title, desc, action = null }) {
   return (
@@ -764,9 +1022,39 @@ export default function WorkspaceSubpages({
           title="Reports"
           desc="A useful read on utilization and delivery performance."
           action={
-            <button className="button button-outline" type="button" onClick={onExportCsv}>
-              ↓ Export CSV
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                className="button button-outline"
+                type="button"
+                onClick={async () => {
+                  try {
+                    await downloadAuthorizedFile('/api/reports/export?format=pdf', 'fleetflow-operational-report.pdf', token);
+                    onToast('Downloaded PDF report.');
+                  } catch (err) {
+                    onToast(err.message);
+                  }
+                }}
+              >
+                ↓ Export PDF
+              </button>
+              <button
+                className="button button-outline"
+                type="button"
+                onClick={async () => {
+                  try {
+                    await downloadAuthorizedFile('/api/reports/export?format=xlsx', 'fleetflow-operational-report.xlsx', token);
+                    onToast('Downloaded Excel report.');
+                  } catch (err) {
+                    onToast(err.message);
+                  }
+                }}
+              >
+                ↓ Export Excel
+              </button>
+              <button className="button button-outline" type="button" onClick={onExportCsv}>
+                ↓ Export CSV
+              </button>
+            </div>
           }
         />
 
@@ -844,67 +1132,24 @@ export default function WorkspaceSubpages({
   }
 
   if (page === 'notifications') {
-    const alerts = [
-      ...state.trips
-        .filter((t) => t.status === 'Delayed')
-        .map((t) => ({
-          id: `trip-${t.id}`,
-          icon: '!',
-          title: `Trip ${t.id} is delayed`,
-          text: `${t.from} to ${t.to} · ${t.driver} (ETA ${t.eta})`,
-          tone: 'amber'
-        })),
-      ...state.maintenance
-        .filter((m) => m.status !== 'Complete')
-        .map((m) => ({
-          id: `maint-${m.id}`,
-          icon: '⚙',
-          title: `Service due ${m.due}`,
-          text: `${m.name} · ${m.service}`,
-          tone: 'violet'
-        })),
-      ...state.vehicles
-        .filter((v) => v.fuel < 40)
-        .map((v) => ({
-          id: `fuel-${v.id}`,
-          icon: '⌁',
-          title: 'Fuel level is low',
-          text: `${v.name} · ${v.fuel}% remaining`,
-          tone: 'rose'
-        }))
-    ];
-
     return (
-      <>
-        <PageHeading
-          kicker="INBOX"
-          title="Notifications"
-          desc="Operational changes that could use your attention."
-        />
-        <div className="notification-stack">
-          {alerts.length ? (
-            alerts.map((a) => (
-              <Tilt3DCard as="article" key={a.id} maxTilt={3}>
-                <span className={`notice-icon ${a.tone}`}>{a.icon}</span>
-                <div>
-                  <b>{a.title}</b>
-                  <p>{a.text}</p>
-                </div>
-                <small>Just now</small>
-              </Tilt3DCard>
-            ))
-          ) : (
-            <div className="empty-state">You’re all caught up. Nice work.</div>
-          )}
-        </div>
-      </>
+      <NotificationsConsole
+        token={token}
+        state={state}
+        activeUser={activeUser}
+        onToast={onToast}
+      />
     );
   }
 
   if (page === 'settings') {
     const handleSaveSettings = async (e) => {
       e.preventDefault();
-      const values = Object.fromEntries(new FormData(e.currentTarget).entries());
+      const formEl = e.currentTarget;
+      const values = Object.fromEntries(new FormData(formEl).entries());
+      values.emailAlerts = Boolean(formEl.elements.emailAlerts?.checked);
+      values.smsAlerts = Boolean(formEl.elements.smsAlerts?.checked);
+      values.pushAlerts = Boolean(formEl.elements.pushAlerts?.checked);
       try {
         const updated = await apiRequest(
           '/api/settings',
@@ -967,6 +1212,20 @@ export default function WorkspaceSubpages({
               defaultValue={state.settings?.gpsIngestionSecret || 'FF-IOT-KEY-2026'}
             />
           </label>
+          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', padding: '4px 0' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexDirection: 'row' }}>
+              <input type="checkbox" name="emailAlerts" defaultChecked={state.settings?.emailAlerts ?? true} />
+              Email Notifications
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexDirection: 'row' }}>
+              <input type="checkbox" name="smsAlerts" defaultChecked={state.settings?.smsAlerts ?? true} />
+              SMS Notifications
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexDirection: 'row' }}>
+              <input type="checkbox" name="pushAlerts" defaultChecked={state.settings?.pushAlerts ?? true} />
+              Push / WebSocket Alerts
+            </label>
+          </div>
           <div className="settings-foot">
             <span>Organization-wide changes apply to all roles and hardware GPS endpoints.</span>
             <button className="button button-primary" type="submit">

@@ -224,6 +224,31 @@ export default function App() {
                 },
                 ...prev.slice(0, 12)
               ]);
+            } else if (msg.type === 'notification_dispatched' && msg.payload) {
+              const title = msg.payload.title || 'FleetFlow Alert';
+              const body = msg.payload.message || '';
+              const channels = msg.payload.channels || [];
+              if (channels.includes('in_app')) {
+                showToast(`${title}${body ? `: ${body}` : ''}`);
+              }
+              if (
+                channels.includes('push') &&
+                typeof window !== 'undefined' &&
+                'Notification' in window &&
+                Notification.permission === 'granted'
+              ) {
+                try {
+                  new Notification(title, { body, icon: '/fleetflow-logo.png' });
+                } catch {}
+              }
+              setWsLog((prev) => [
+                {
+                  type: 'ALERT_DISPATCH',
+                  summary: `${title} (${channels.join(', ')})`,
+                  time: nowStr
+                },
+                ...prev.slice(0, 12)
+              ]);
             } else if (
               ['SHIPMENT_UPDATE', 'TRIP_CREATED', 'TRIP_UPDATED', 'ROUTE_UPDATED'].includes(msg.type)
             ) {

@@ -486,6 +486,11 @@ export function ProfileDialog({
 }) {
   const dialogRef = useRef(null);
   const [editing, setEditing] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [avatar, setAvatar] = useState('');
@@ -498,6 +503,10 @@ export function ProfileDialog({
       setEmail(user.email);
       setAvatar(user.avatar || '');
       setEditing(false);
+      setPasswordOpen(false);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
       if (!el.open) el.showModal();
     } else if (el.open) {
       el.close();
@@ -528,6 +537,34 @@ export function ProfileDialog({
       onToast('Your profile has been updated.');
     } catch (err) {
       onToast(err.message);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || newPassword.length < 8) {
+      onToast('Enter your current password and a new password (8+ characters).');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      onToast('New password and confirmation do not match.');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const res = await apiRequest(
+        '/api/auth/change-password',
+        { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) },
+        token
+      );
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordOpen(false);
+      onToast(res.message || 'Password updated successfully.');
+    } catch (err) {
+      onToast(err.message);
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -610,6 +647,57 @@ export function ProfileDialog({
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
+          {passwordOpen && (
+            <>
+              <div className="field full">
+                <label htmlFor="cur-pwd">Current password</label>
+                <input
+                  id="cur-pwd"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="new-pwd">New password (8+ chars)</label>
+                <input
+                  id="new-pwd"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="New password"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="confirm-pwd">Confirm new password</label>
+                <input
+                  id="confirm-pwd"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Repeat new password"
+                />
+              </div>
+              <div className="field full" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="button button-outline"
+                  onClick={() => setPasswordOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="button button-primary"
+                  disabled={savingPassword}
+                  onClick={handleChangePassword}
+                >
+                  {savingPassword ? 'Updating...' : 'Update Password'}
+                </button>
+              </div>
+            </>
+          )}
         </div>
         <div className="dialog-actions profile-actions">
           <button
@@ -621,6 +709,13 @@ export function ProfileDialog({
             }}
           >
             Sign out
+          </button>
+          <button
+            className="button button-outline"
+            type="button"
+            onClick={() => setPasswordOpen((prev) => !prev)}
+          >
+            {passwordOpen ? 'Hide password' : 'Change password'}
           </button>
           <span className="profile-action-spacer" />
           {!editing ? (

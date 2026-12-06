@@ -1,4 +1,6 @@
 import asyncio
+import base64
+from email.message import EmailMessage
 import hashlib
 import hmac
 import json
@@ -6,6 +8,7 @@ import math
 import os
 import re
 import secrets
+import smtplib
 import time
 import urllib.parse
 import urllib.request
@@ -27,6 +30,25 @@ from milestone3_routes import create_milestone3_router, ensure_milestone3_seed, 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 DATA_FILE = DATA_DIR / "fleet.json"
+
+
+def _load_local_env_files() -> None:
+    initial_env = set(os.environ.keys())
+    for env_path in (ROOT.parent / ".env", ROOT / ".env"):
+        if not env_path.exists():
+            continue
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key and key not in initial_env:
+                os.environ[key] = val
+
+
+_load_local_env_files()
 
 BENGALURU_HUBS: Dict[str, List[float]] = {
     "Whitefield": [12.9698, 77.7500],
@@ -167,6 +189,216 @@ SEED: Dict[str, Any] = {
             "service": "2026-12-12",
             "color": "#f1ead8",
         },
+        {
+            "id": "VH-1018",
+            "name": "Eicher Pro 2049",
+            "plate": "KA 01 GH 5120",
+            "type": "Truck",
+            "capacity": "2,200 kg",
+            "fuelType": "Diesel",
+            "driver": "Vikram Shetty",
+            "status": "On route",
+            "fuel": 71,
+            "mileage": 48920,
+            "location": "Hebbal, Bengaluru",
+            "lat": 13.0358,
+            "lng": 77.5970,
+            "speed": 52.0,
+            "gpsDeviceId": "GPS-SIM-1018",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T09:14:00Z",
+            "service": "2026-12-20",
+            "color": "#dbeafe",
+        },
+        {
+            "id": "VH-1017",
+            "name": "BharatBenz 1217C",
+            "plate": "KA 53 JK 8412",
+            "type": "Truck",
+            "capacity": "4,500 kg",
+            "fuelType": "Diesel",
+            "driver": "Karthik Reddy",
+            "status": "Available",
+            "fuel": 88,
+            "mileage": 71400,
+            "location": "Peenya, Bengaluru",
+            "lat": 13.0285,
+            "lng": 77.5197,
+            "speed": 0.0,
+            "gpsDeviceId": "GPS-SIM-1017",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T09:02:00Z",
+            "service": "2026-12-22",
+            "color": "#dcfce7",
+        },
+        {
+            "id": "VH-1016",
+            "name": "Tata 407 Gold",
+            "plate": "KA 05 LM 6239",
+            "type": "Truck",
+            "capacity": "2,500 kg",
+            "fuelType": "Diesel",
+            "driver": "Suresh Babu",
+            "status": "On route",
+            "fuel": 63,
+            "mileage": 59200,
+            "location": "Koramangala, Bengaluru",
+            "lat": 12.9352,
+            "lng": 77.6245,
+            "speed": 38.4,
+            "gpsDeviceId": "GPS-SIM-1016",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T09:13:00Z",
+            "service": "2026-12-15",
+            "color": "#fef3c7",
+        },
+        {
+            "id": "VH-1015",
+            "name": "Maruti Super Carry",
+            "plate": "KA 03 NP 1945",
+            "type": "Mini truck",
+            "capacity": "740 kg",
+            "fuelType": "CNG",
+            "driver": "Deepak Verma",
+            "status": "Available",
+            "fuel": 95,
+            "mileage": 18450,
+            "location": "Jayanagar, Bengaluru",
+            "lat": 12.9250,
+            "lng": 77.5838,
+            "speed": 0.0,
+            "gpsDeviceId": "GPS-SIM-1015",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T08:55:00Z",
+            "service": "2027-01-05",
+            "color": "#e0f2fe",
+        },
+        {
+            "id": "VH-1014",
+            "name": "Piaggio Porter 1000",
+            "plate": "KA 41 QR 3381",
+            "type": "Mini truck",
+            "capacity": "1,000 kg",
+            "fuelType": "CNG",
+            "driver": "Ananya Iyer",
+            "status": "On route",
+            "fuel": 57,
+            "mileage": 24110,
+            "location": "MG Road, Bengaluru",
+            "lat": 12.9751,
+            "lng": 77.6068,
+            "speed": 29.5,
+            "gpsDeviceId": "GPS-SIM-1014",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T09:15:00Z",
+            "service": "2026-12-28",
+            "color": "#fae8ff",
+        },
+        {
+            "id": "VH-1013",
+            "name": "Tata Ultra T.7 Electric",
+            "plate": "KA 01 EV 7701",
+            "type": "Truck",
+            "capacity": "3,000 kg",
+            "fuelType": "Electric",
+            "driver": "Rohan Kulkarni",
+            "status": "On route",
+            "fuel": 79,
+            "mileage": 14300,
+            "location": "Marathahalli, Bengaluru",
+            "lat": 12.9569,
+            "lng": 77.7011,
+            "speed": 44.0,
+            "gpsDeviceId": "GPS-SIM-1013",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T09:16:00Z",
+            "service": "2027-01-12",
+            "color": "#d1fae5",
+        },
+        {
+            "id": "VH-1012",
+            "name": "Mahindra Furio 7",
+            "plate": "KA 04 ST 4509",
+            "type": "Truck",
+            "capacity": "3,800 kg",
+            "fuelType": "Diesel",
+            "driver": "Manoj Gowda",
+            "status": "Available",
+            "fuel": 81,
+            "mileage": 46700,
+            "location": "Yelahanka, Bengaluru",
+            "lat": 13.1007,
+            "lng": 77.5963,
+            "speed": 0.0,
+            "gpsDeviceId": "GPS-SIM-1012",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T08:50:00Z",
+            "service": "2026-12-19",
+            "color": "#fee2e2",
+        },
+        {
+            "id": "VH-1011",
+            "name": "Ashok Leyland Bada Dost",
+            "plate": "KA 51 UV 6624",
+            "type": "Pickup",
+            "capacity": "1,860 kg",
+            "fuelType": "Diesel",
+            "driver": "Kavitha Menon",
+            "status": "On route",
+            "fuel": 68,
+            "mileage": 32900,
+            "location": "KR Puram, Bengaluru",
+            "lat": 13.0012,
+            "lng": 77.6953,
+            "speed": 46.8,
+            "gpsDeviceId": "GPS-SIM-1011",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T09:17:00Z",
+            "service": "2026-12-25",
+            "color": "#e0e7ff",
+        },
+        {
+            "id": "VH-1010",
+            "name": "Tata Intra V30",
+            "plate": "KA 02 WX 9183",
+            "type": "Pickup",
+            "capacity": "1,300 kg",
+            "fuelType": "Diesel",
+            "driver": "Sanjay Patel",
+            "status": "In service",
+            "fuel": 28,
+            "mileage": 54600,
+            "location": "Service centre",
+            "lat": 12.9901,
+            "lng": 77.5525,
+            "speed": 0.0,
+            "gpsDeviceId": "GPS-SIM-1010",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T08:15:00Z",
+            "service": "2026-11-29",
+            "color": "#f3f4f6",
+        },
+        {
+            "id": "VH-1009",
+            "name": "Isuzu D-Max S-Cab",
+            "plate": "KA 05 YZ 5074",
+            "type": "Pickup",
+            "capacity": "1,100 kg",
+            "fuelType": "Diesel",
+            "driver": "Farhan Ali",
+            "status": "Available",
+            "fuel": 90,
+            "mileage": 21950,
+            "location": "Banashankari, Bengaluru",
+            "lat": 12.9255,
+            "lng": 77.5468,
+            "speed": 0.0,
+            "gpsDeviceId": "GPS-SIM-1009",
+            "gpsSource": "SIMULATED_TELEMATICS",
+            "lastPingAt": "2026-11-25T09:00:00Z",
+            "service": "2027-01-08",
+            "color": "#fef9c3",
+        },
     ],
     "trips": [
         {
@@ -241,6 +473,207 @@ SEED: Dict[str, Any] = {
             "progress": 100,
             "nextStop": "Completed",
             "waypoints": [[13.0358, 77.5970], [13.0265, 77.5962], [13.0172, 77.5954], [13.0085, 77.5952], [12.9998, 77.5965], [12.9912, 77.5992], [12.9835, 77.6028], [12.9751, 77.6068]],
+        },
+        {
+            "id": "TR-2078",
+            "from": "Hebbal",
+            "to": "Whitefield",
+            "driver": "Vikram Shetty",
+            "vehicle": "VH-1018",
+            "routeId": "RT-FAST-05",
+            "routeStrategy": "Fastest Route",
+            "distanceKm": 21.4,
+            "durationMin": 45,
+            "scheduledDeparture": "2026-11-25T09:15:00Z",
+            "eta": "11:05 AM",
+            "etaIso": "2026-11-25T11:05:00Z",
+            "status": "In transit",
+            "progress": 55,
+            "nextStop": "KR Puram Hanging Bridge (8.5 km remaining)",
+            "waypoints": [[13.0358, 77.5970], [13.0245, 77.6380], [13.0012, 77.6953], [12.9698, 77.7500]],
+        },
+        {
+            "id": "TR-2077",
+            "from": "Koramangala",
+            "to": "Electronic City",
+            "driver": "Suresh Babu",
+            "vehicle": "VH-1016",
+            "routeId": "RT-SHORT-06",
+            "routeStrategy": "Shortest Route",
+            "distanceKm": 12.1,
+            "durationMin": 31,
+            "scheduledDeparture": "2026-11-25T09:20:00Z",
+            "eta": "10:55 AM",
+            "etaIso": "2026-11-25T10:55:00Z",
+            "status": "In transit",
+            "progress": 62,
+            "nextStop": "Bommanahalli (4.6 km remaining)",
+            "waypoints": [[12.9352, 77.6245], [12.9177, 77.6238], [12.8860, 77.6410], [12.8452, 77.6602]],
+        },
+        {
+            "id": "TR-2076",
+            "from": "MG Road",
+            "to": "Jayanagar",
+            "driver": "Ananya Iyer",
+            "vehicle": "VH-1014",
+            "routeId": "RT-ECO-07",
+            "routeStrategy": "Fuel-Efficient Route",
+            "distanceKm": 8.4,
+            "durationMin": 22,
+            "scheduledDeparture": "2026-11-25T09:40:00Z",
+            "eta": "10:35 AM",
+            "etaIso": "2026-11-25T10:35:00Z",
+            "status": "In transit",
+            "progress": 74,
+            "nextStop": "Lalbagh South Gate (2.2 km remaining)",
+            "waypoints": [[12.9751, 77.6068], [12.9580, 77.5960], [12.9410, 77.5890], [12.9250, 77.5838]],
+        },
+        {
+            "id": "TR-2075",
+            "from": "Marathahalli",
+            "to": "Yeshwanthpur",
+            "driver": "Rohan Kulkarni",
+            "vehicle": "VH-1013",
+            "routeId": "RT-TRAFFIC-08",
+            "routeStrategy": "Traffic-Avoidance Route",
+            "distanceKm": 23.6,
+            "durationMin": 51,
+            "scheduledDeparture": "2026-11-25T08:50:00Z",
+            "eta": "10:48 AM",
+            "etaIso": "2026-11-25T10:48:00Z",
+            "status": "Delayed",
+            "progress": 64,
+            "nextStop": "Hebbal Ring Road (+12 mins congestion)",
+            "waypoints": [[12.9569, 77.7011], [13.0050, 77.6620], [13.0358, 77.5970], [13.0285, 77.5407]],
+        },
+        {
+            "id": "TR-2074",
+            "from": "KR Puram",
+            "to": "Indiranagar",
+            "driver": "Kavitha Menon",
+            "vehicle": "VH-1011",
+            "routeId": "RT-FAST-09",
+            "routeStrategy": "Fastest Route",
+            "distanceKm": 9.3,
+            "durationMin": 24,
+            "scheduledDeparture": "2026-11-25T09:45:00Z",
+            "eta": "10:45 AM",
+            "etaIso": "2026-11-25T10:45:00Z",
+            "status": "In transit",
+            "progress": 50,
+            "nextStop": "Benniganahalli Flyover (4.5 km remaining)",
+            "waypoints": [[13.0012, 77.6953], [12.9935, 77.6740], [12.9850, 77.6560], [12.9784, 77.6408]],
+        },
+        {
+            "id": "TR-2073",
+            "from": "HSR Layout",
+            "to": "MG Road",
+            "driver": "Deepak Verma",
+            "vehicle": "VH-1015",
+            "routeId": "RT-ECO-10",
+            "routeStrategy": "Fuel-Efficient Route",
+            "distanceKm": 10.6,
+            "durationMin": 28,
+            "scheduledDeparture": "2026-11-25T09:35:00Z",
+            "eta": "10:39 AM",
+            "etaIso": "2026-11-25T10:39:00Z",
+            "status": "In transit",
+            "progress": 69,
+            "nextStop": "Richmond Circle (3.1 km remaining)",
+            "waypoints": [[12.9121, 77.6446], [12.9352, 77.6245], [12.9560, 77.6140], [12.9751, 77.6068]],
+        },
+        {
+            "id": "TR-2072",
+            "from": "Peenya",
+            "to": "Yeshwanthpur",
+            "driver": "Karthik Reddy",
+            "vehicle": "VH-1017",
+            "routeId": "RT-SHORT-11",
+            "routeStrategy": "Shortest Route",
+            "distanceKm": 4.9,
+            "durationMin": 14,
+            "scheduledDeparture": "2026-11-25T07:30:00Z",
+            "eta": "07:50 AM",
+            "etaIso": "2026-11-25T07:50:00Z",
+            "actualArrival": "07:48 AM",
+            "status": "Delivered",
+            "progress": 100,
+            "nextStop": "Completed",
+            "waypoints": [[13.0285, 77.5197], [13.0285, 77.5300], [13.0285, 77.5407]],
+        },
+        {
+            "id": "TR-2071",
+            "from": "Jayanagar",
+            "to": "Banashankari",
+            "driver": "Deepak Verma",
+            "vehicle": "VH-1015",
+            "routeId": "RT-ECO-12",
+            "routeStrategy": "Fuel-Efficient Route",
+            "distanceKm": 5.2,
+            "durationMin": 15,
+            "scheduledDeparture": "2026-11-25T07:45:00Z",
+            "eta": "08:05 AM",
+            "etaIso": "2026-11-25T08:05:00Z",
+            "actualArrival": "08:04 AM",
+            "status": "Delivered",
+            "progress": 100,
+            "nextStop": "Completed",
+            "waypoints": [[12.9250, 77.5838], [12.9252, 77.5650], [12.9255, 77.5468]],
+        },
+        {
+            "id": "TR-2070",
+            "from": "Yelahanka",
+            "to": "Hebbal",
+            "driver": "Manoj Gowda",
+            "vehicle": "VH-1012",
+            "routeId": "RT-FAST-13",
+            "routeStrategy": "Fastest Route",
+            "distanceKm": 8.8,
+            "durationMin": 18,
+            "scheduledDeparture": "2026-11-25T08:10:00Z",
+            "eta": "08:30 AM",
+            "etaIso": "2026-11-25T08:30:00Z",
+            "actualArrival": "08:29 AM",
+            "status": "Delivered",
+            "progress": 100,
+            "nextStop": "Completed",
+            "waypoints": [[13.1007, 77.5963], [13.0680, 77.5966], [13.0358, 77.5970]],
+        },
+        {
+            "id": "TR-2069",
+            "from": "Banashankari",
+            "to": "Koramangala",
+            "driver": "Farhan Ali",
+            "vehicle": "VH-1009",
+            "routeId": "RT-TRAFFIC-14",
+            "routeStrategy": "Traffic-Avoidance Route",
+            "distanceKm": 10.2,
+            "durationMin": 26,
+            "scheduledDeparture": "2026-11-25T11:30:00Z",
+            "eta": "12:00 PM",
+            "etaIso": "2026-11-25T12:00:00Z",
+            "status": "Scheduled",
+            "progress": 0,
+            "nextStop": "Scheduled departure at 11:30 AM",
+            "waypoints": [[12.9255, 77.5468], [12.9250, 77.5838], [12.9352, 77.6245]],
+        },
+        {
+            "id": "TR-2068",
+            "from": "Bommanahalli",
+            "to": "Whitefield",
+            "driver": "Manoj Gowda",
+            "vehicle": "VH-1012",
+            "routeId": "RT-FAST-15",
+            "routeStrategy": "Fastest Route",
+            "distanceKm": 18.7,
+            "durationMin": 40,
+            "scheduledDeparture": "2026-11-25T12:00:00Z",
+            "eta": "12:45 PM",
+            "etaIso": "2026-11-25T12:45:00Z",
+            "status": "Scheduled",
+            "progress": 0,
+            "nextStop": "Scheduled departure at 12:00 PM",
+            "waypoints": [[12.9081, 77.6238], [12.9569, 77.7011], [12.9698, 77.7500]],
         },
     ],
     "shipments": [
@@ -344,6 +777,166 @@ SEED: Dict[str, Any] = {
                 {"status": "Created", "timestamp": "2026-11-25T09:15:00Z", "note": "Awaiting trip scheduling and vehicle assignment"},
             ],
         },
+        {
+            "id": "SHP-506",
+            "cargo": "CNC Precision Bearings",
+            "weight": "890 kg",
+            "origin": "Hebbal",
+            "destination": "Whitefield",
+            "tripId": "TR-2078",
+            "vehicleId": "VH-1018",
+            "driverName": "Vikram Shetty",
+            "status": "In Transit",
+            "eta": "11:05 AM",
+            "estimatedArrival": "2026-11-25T11:05:00Z",
+            "actualArrival": None,
+            "delayMinutes": 0,
+            "history": [{"status": "In Transit", "timestamp": "2026-11-25T09:15:00Z", "note": "En route via Outer Ring Road"}],
+        },
+        {
+            "id": "SHP-507",
+            "cargo": "Diagnostic Lab Reagents",
+            "weight": "240 kg",
+            "origin": "Koramangala",
+            "destination": "Electronic City",
+            "tripId": "TR-2077",
+            "vehicleId": "VH-1016",
+            "driverName": "Suresh Babu",
+            "status": "In Transit",
+            "eta": "10:55 AM",
+            "estimatedArrival": "2026-11-25T10:55:00Z",
+            "actualArrival": None,
+            "delayMinutes": 0,
+            "history": [{"status": "In Transit", "timestamp": "2026-11-25T09:20:00Z", "note": "Temperature-controlled cargo active"}],
+        },
+        {
+            "id": "SHP-508",
+            "cargo": "Organic Grocery Crates",
+            "weight": "380 kg",
+            "origin": "MG Road",
+            "destination": "Jayanagar",
+            "tripId": "TR-2076",
+            "vehicleId": "VH-1014",
+            "driverName": "Ananya Iyer",
+            "status": "In Transit",
+            "eta": "10:35 AM",
+            "estimatedArrival": "2026-11-25T10:35:00Z",
+            "actualArrival": None,
+            "delayMinutes": 0,
+            "history": [{"status": "In Transit", "timestamp": "2026-11-25T09:40:00Z", "note": "Eco route dispatch"}],
+        },
+        {
+            "id": "SHP-509",
+            "cargo": "EV Battery Modules",
+            "weight": "1,150 kg",
+            "origin": "Marathahalli",
+            "destination": "Yeshwanthpur",
+            "tripId": "TR-2075",
+            "vehicleId": "VH-1013",
+            "driverName": "Rohan Kulkarni",
+            "status": "Delayed",
+            "eta": "10:48 AM",
+            "estimatedArrival": "2026-11-25T10:36:00Z",
+            "actualArrival": None,
+            "delayMinutes": 12,
+            "history": [{"status": "Delayed", "timestamp": "2026-11-25T09:50:00Z", "note": "Hebbal junction slowdown (+12 mins)"}],
+        },
+        {
+            "id": "SHP-510",
+            "cargo": "Telecom Fiber Reels",
+            "weight": "720 kg",
+            "origin": "KR Puram",
+            "destination": "Indiranagar",
+            "tripId": "TR-2074",
+            "vehicleId": "VH-1011",
+            "driverName": "Kavitha Menon",
+            "status": "In Transit",
+            "eta": "10:45 AM",
+            "estimatedArrival": "2026-11-25T10:45:00Z",
+            "actualArrival": None,
+            "delayMinutes": 0,
+            "history": [{"status": "In Transit", "timestamp": "2026-11-25T09:45:00Z", "note": "Departed KR Puram yard"}],
+        },
+        {
+            "id": "SHP-511",
+            "cargo": "E-Commerce Parcel Bags",
+            "weight": "295 kg",
+            "origin": "HSR Layout",
+            "destination": "MG Road",
+            "tripId": "TR-2073",
+            "vehicleId": "VH-1015",
+            "driverName": "Deepak Verma",
+            "status": "In Transit",
+            "eta": "10:39 AM",
+            "estimatedArrival": "2026-11-25T10:39:00Z",
+            "actualArrival": None,
+            "delayMinutes": 0,
+            "history": [{"status": "In Transit", "timestamp": "2026-11-25T09:35:00Z", "note": "CNG zero-smoke city courier"}],
+        },
+        {
+            "id": "SHP-512",
+            "cargo": "Heavy Switchgear Cabinets",
+            "weight": "1,620 kg",
+            "origin": "Peenya",
+            "destination": "Yeshwanthpur",
+            "tripId": "TR-2072",
+            "vehicleId": "VH-1017",
+            "driverName": "Karthik Reddy",
+            "status": "Delivered",
+            "eta": "07:50 AM",
+            "estimatedArrival": "2026-11-25T07:50:00Z",
+            "actualArrival": "2026-11-25T07:48:00Z",
+            "delayMinutes": 0,
+            "history": [{"status": "Delivered", "timestamp": "2026-11-25T07:48:00Z", "note": "Signed off at Yeshwanthpur dock"}],
+        },
+        {
+            "id": "SHP-513",
+            "cargo": "Bakery Cold Dough Pallets",
+            "weight": "410 kg",
+            "origin": "Jayanagar",
+            "destination": "Banashankari",
+            "tripId": "TR-2071",
+            "vehicleId": "VH-1015",
+            "driverName": "Deepak Verma",
+            "status": "Delivered",
+            "eta": "08:05 AM",
+            "estimatedArrival": "2026-11-25T08:05:00Z",
+            "actualArrival": "2026-11-25T08:04:00Z",
+            "delayMinutes": 0,
+            "history": [{"status": "Delivered", "timestamp": "2026-11-25T08:04:00Z", "note": "Delivered on schedule"}],
+        },
+        {
+            "id": "SHP-514",
+            "cargo": "Server Rack Hardware",
+            "weight": "1,340 kg",
+            "origin": "Banashankari",
+            "destination": "Koramangala",
+            "tripId": "TR-2069",
+            "vehicleId": "VH-1009",
+            "driverName": "Farhan Ali",
+            "status": "Assigned",
+            "eta": "12:00 PM",
+            "estimatedArrival": "2026-11-25T12:00:00Z",
+            "actualArrival": None,
+            "delayMinutes": 0,
+            "history": [{"status": "Assigned", "timestamp": "2026-11-25T09:05:00Z", "note": "Assigned to trip TR-2069"}],
+        },
+        {
+            "id": "SHP-515",
+            "cargo": "Packaging Roll Stock",
+            "weight": "2,100 kg",
+            "origin": "Bommanahalli",
+            "destination": "Whitefield",
+            "tripId": "TR-2068",
+            "vehicleId": "VH-1012",
+            "driverName": "Manoj Gowda",
+            "status": "Assigned",
+            "eta": "12:45 PM",
+            "estimatedArrival": "2026-11-25T12:45:00Z",
+            "actualArrival": None,
+            "delayMinutes": 0,
+            "history": [{"status": "Assigned", "timestamp": "2026-11-25T09:10:00Z", "note": "Assigned to trip TR-2068"}],
+        },
     ],
     "locationPings": [
         {
@@ -379,6 +972,18 @@ SEED: Dict[str, Any] = {
             "source": "SIMULATED_TELEMATICS",
             "timestamp": "2026-11-25T09:11:00Z",
         },
+        {"id": "PING-9004", "vehicleId": "VH-1038", "deviceId": "GPS-SIM-1038", "lat": 13.0285, "lng": 77.5407, "speed": 0.0, "heading": 90, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T09:05:00Z"},
+        {"id": "PING-9005", "vehicleId": "VH-1026", "deviceId": "GPS-SIM-1026", "lat": 12.9611, "lng": 77.6387, "speed": 0.0, "heading": 0, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T08:30:00Z"},
+        {"id": "PING-9006", "vehicleId": "VH-1018", "deviceId": "GPS-SIM-1018", "lat": 13.0358, "lng": 77.5970, "speed": 52.0, "heading": 120, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T09:14:00Z"},
+        {"id": "PING-9007", "vehicleId": "VH-1017", "deviceId": "GPS-SIM-1017", "lat": 13.0285, "lng": 77.5197, "speed": 0.0, "heading": 85, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T09:02:00Z"},
+        {"id": "PING-9008", "vehicleId": "VH-1016", "deviceId": "GPS-SIM-1016", "lat": 12.9352, "lng": 77.6245, "speed": 38.4, "heading": 165, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T09:13:00Z"},
+        {"id": "PING-9009", "vehicleId": "VH-1015", "deviceId": "GPS-SIM-1015", "lat": 12.9250, "lng": 77.5838, "speed": 0.0, "heading": 270, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T08:55:00Z"},
+        {"id": "PING-9010", "vehicleId": "VH-1014", "deviceId": "GPS-SIM-1014", "lat": 12.9751, "lng": 77.6068, "speed": 29.5, "heading": 205, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T09:15:00Z"},
+        {"id": "PING-9011", "vehicleId": "VH-1013", "deviceId": "GPS-SIM-1013", "lat": 12.9569, "lng": 77.7011, "speed": 44.0, "heading": 310, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T09:16:00Z"},
+        {"id": "PING-9012", "vehicleId": "VH-1012", "deviceId": "GPS-SIM-1012", "lat": 13.1007, "lng": 77.5963, "speed": 0.0, "heading": 180, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T08:50:00Z"},
+        {"id": "PING-9013", "vehicleId": "VH-1011", "deviceId": "GPS-SIM-1011", "lat": 13.0012, "lng": 77.6953, "speed": 46.8, "heading": 245, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T09:17:00Z"},
+        {"id": "PING-9014", "vehicleId": "VH-1010", "deviceId": "GPS-SIM-1010", "lat": 12.9901, "lng": 77.5525, "speed": 0.0, "heading": 335, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T08:15:00Z"},
+        {"id": "PING-9015", "vehicleId": "VH-1009", "deviceId": "GPS-SIM-1009", "lat": 12.9255, "lng": 77.5468, "speed": 0.0, "heading": 45, "source": "SIMULATED_TELEMATICS", "timestamp": "2026-11-25T09:00:00Z"},
     ],
     "drivers": [
         {
@@ -489,11 +1094,122 @@ SEED: Dict[str, Any] = {
             "nextStop": "Indiranagar Drop Hub",
             "eta": "11:15 AM",
         },
+        {
+            "id": "DR-138", "name": "Vikram Shetty", "phone": "+91 98450 51023", "email": "vikram.shetty@northstarfleet.in",
+            "address": "Hebbal, Bengaluru", "emergencyContact": "+91 98450 51099", "joinedOn": "Feb 14, 2024",
+            "license": "KA04201900811", "licenseType": "Commercial (HMV)", "licenseIssueDate": "Mar 12, 2021",
+            "licenseExpiryDate": "Mar 12, 2028", "licenseDocument": "KA04201900811_HMV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "VH-1018", "status": "On Trip", "completedTrips": 48,
+            "successfulDeliveries": 45, "delayedDeliveries": 3, "onTimeRate": 94, "totalDistanceKm": 14120,
+            "currentLocation": "KR Puram Flyover, Bengaluru", "speed": 52.0, "nextStop": "Whitefield Hub", "eta": "11:05 AM",
+        },
+        {
+            "id": "DR-135", "name": "Karthik Reddy", "phone": "+91 98450 61240", "email": "karthik.reddy@northstarfleet.in",
+            "address": "Peenya, Bengaluru", "emergencyContact": "+91 98450 61299", "joinedOn": "Jan 05, 2023",
+            "license": "KA02201700394", "licenseType": "Heavy Transport (HTV)", "licenseIssueDate": "Jan 18, 2020",
+            "licenseExpiryDate": "Jan 18, 2027", "licenseDocument": "KA02201700394_HTV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "VH-1017", "status": "Available", "completedTrips": 78,
+            "successfulDeliveries": 75, "delayedDeliveries": 3, "onTimeRate": 96, "totalDistanceKm": 24800,
+            "currentLocation": "Peenya Depot, Bengaluru", "speed": 0, "nextStop": "Awaiting dispatch", "eta": "—",
+        },
+        {
+            "id": "DR-131", "name": "Suresh Babu", "phone": "+91 98450 72318", "email": "suresh.babu@northstarfleet.in",
+            "address": "Koramangala, Bengaluru", "emergencyContact": "+91 98450 72388", "joinedOn": "Apr 19, 2024",
+            "license": "KA05201900745", "licenseType": "Commercial (HMV)", "licenseIssueDate": "Jun 11, 2021",
+            "licenseExpiryDate": "Jun 11, 2028", "licenseDocument": "KA05201900745_HMV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "VH-1016", "status": "On Trip", "completedTrips": 39,
+            "successfulDeliveries": 36, "delayedDeliveries": 3, "onTimeRate": 92, "totalDistanceKm": 11640,
+            "currentLocation": "Bommanahalli, Bengaluru", "speed": 38.4, "nextStop": "Electronic City", "eta": "10:55 AM",
+        },
+        {
+            "id": "DR-129", "name": "Deepak Verma", "phone": "+91 98450 83412", "email": "deepak.verma@northstarfleet.in",
+            "address": "Jayanagar, Bengaluru", "emergencyContact": "+91 98450 83490", "joinedOn": "Aug 01, 2024",
+            "license": "KA05202100112", "licenseType": "Light Commercial (LMV-TR)", "licenseIssueDate": "Sep 05, 2022",
+            "licenseExpiryDate": "Sep 05, 2029", "licenseDocument": "KA05202100112_LMV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "VH-1015", "status": "Available", "completedTrips": 27,
+            "successfulDeliveries": 26, "delayedDeliveries": 1, "onTimeRate": 96, "totalDistanceKm": 6420,
+            "currentLocation": "Jayanagar Hub, Bengaluru", "speed": 0, "nextStop": "Awaiting dispatch", "eta": "—",
+        },
+        {
+            "id": "DR-126", "name": "Ananya Iyer", "phone": "+91 98450 94520", "email": "ananya.iyer@northstarfleet.in",
+            "address": "MG Road, Bengaluru", "emergencyContact": "+91 98450 94599", "joinedOn": "May 11, 2024",
+            "license": "KA01202000631", "licenseType": "Light Commercial (LMV-TR)", "licenseIssueDate": "Jul 19, 2022",
+            "licenseExpiryDate": "Jul 19, 2029", "licenseDocument": "KA01202000631_LMV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "VH-1014", "status": "On Trip", "completedTrips": 35,
+            "successfulDeliveries": 34, "delayedDeliveries": 1, "onTimeRate": 97, "totalDistanceKm": 9210,
+            "currentLocation": "Lalbagh Rd, Bengaluru", "speed": 29.5, "nextStop": "Jayanagar 4th Block", "eta": "10:35 AM",
+        },
+        {
+            "id": "DR-124", "name": "Rohan Kulkarni", "phone": "+91 98451 10293", "email": "rohan.kulkarni@northstarfleet.in",
+            "address": "Marathahalli, Bengaluru", "emergencyContact": "+91 98451 10200", "joinedOn": "Sep 09, 2024",
+            "license": "KA03202100487", "licenseType": "Commercial (HMV)", "licenseIssueDate": "Nov 10, 2022",
+            "licenseExpiryDate": "Nov 10, 2029", "licenseDocument": "KA03202100487_HMV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "VH-1013", "status": "On Trip", "completedTrips": 22,
+            "successfulDeliveries": 20, "delayedDeliveries": 2, "onTimeRate": 91, "totalDistanceKm": 5840,
+            "currentLocation": "Hebbal Ring Rd, Bengaluru", "speed": 44.0, "nextStop": "Yeshwanthpur Depot", "eta": "10:48 AM",
+        },
+        {
+            "id": "DR-121", "name": "Manoj Gowda", "phone": "+91 98451 21384", "email": "manoj.gowda@northstarfleet.in",
+            "address": "Yelahanka, Bengaluru", "emergencyContact": "+91 98451 21300", "joinedOn": "Feb 28, 2023",
+            "license": "KA50201800952", "licenseType": "Heavy Transport (HTV)", "licenseIssueDate": "Apr 04, 2020",
+            "licenseExpiryDate": "Apr 04, 2027", "licenseDocument": "KA50201800952_HTV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "VH-1012", "status": "Available", "completedTrips": 61,
+            "successfulDeliveries": 59, "delayedDeliveries": 2, "onTimeRate": 97, "totalDistanceKm": 18290,
+            "currentLocation": "Yelahanka Hub, Bengaluru", "speed": 0, "nextStop": "Awaiting dispatch", "eta": "—",
+        },
+        {
+            "id": "DR-119", "name": "Kavitha Menon", "phone": "+91 98451 32475", "email": "kavitha.menon@northstarfleet.in",
+            "address": "KR Puram, Bengaluru", "emergencyContact": "+91 98451 32400", "joinedOn": "Jul 17, 2024",
+            "license": "KA53201900128", "licenseType": "Light Commercial (LMV-TR)", "licenseIssueDate": "Aug 14, 2021",
+            "licenseExpiryDate": "Aug 14, 2028", "licenseDocument": "KA53201900128_LMV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "VH-1011", "status": "On Trip", "completedTrips": 29,
+            "successfulDeliveries": 28, "delayedDeliveries": 1, "onTimeRate": 97, "totalDistanceKm": 7980,
+            "currentLocation": "Benniganahalli, Bengaluru", "speed": 46.8, "nextStop": "Indiranagar", "eta": "10:45 AM",
+        },
+        {
+            "id": "DR-118", "name": "Sanjay Patel", "phone": "+91 98451 43566", "email": "sanjay.patel@northstarfleet.in",
+            "address": "Rajajinagar, Bengaluru", "emergencyContact": "+91 98451 43500", "joinedOn": "Oct 03, 2023",
+            "license": "KA02201800776", "licenseType": "Commercial (HMV)", "licenseIssueDate": "Oct 12, 2020",
+            "licenseExpiryDate": "Oct 12, 2027", "licenseDocument": "KA02201800776_HMV.pdf", "documentVerified": False,
+            "accountActive": True, "vehicle": "VH-1010", "status": "Off Duty", "completedTrips": 44,
+            "successfulDeliveries": 40, "delayedDeliveries": 4, "onTimeRate": 91, "totalDistanceKm": 13500,
+            "currentLocation": "Service Centre, Bengaluru", "speed": 0, "nextStop": "Vehicle in maintenance", "eta": "—",
+        },
+        {
+            "id": "DR-117", "name": "Farhan Ali", "phone": "+91 98451 54657", "email": "farhan.ali@northstarfleet.in",
+            "address": "Banashankari, Bengaluru", "emergencyContact": "+91 98451 54600", "joinedOn": "Dec 12, 2023",
+            "license": "KA05202000334", "licenseType": "Light Commercial (LMV-TR)", "licenseIssueDate": "Jan 25, 2022",
+            "licenseExpiryDate": "Jan 25, 2029", "licenseDocument": "KA05202000334_LMV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "VH-1009", "status": "Available", "completedTrips": 38,
+            "successfulDeliveries": 37, "delayedDeliveries": 1, "onTimeRate": 97, "totalDistanceKm": 10240,
+            "currentLocation": "Banashankari Hub, Bengaluru", "speed": 0, "nextStop": "Scheduled 11:30 AM", "eta": "12:00 PM",
+        },
+        {
+            "id": "DR-116", "name": "Meera Krishnan", "phone": "+91 98451 65748", "email": "meera.krishnan@northstarfleet.in",
+            "address": "HSR Layout, Bengaluru", "emergencyContact": "+91 98451 65700", "joinedOn": "Aug 22, 2024",
+            "license": "KA01202100889", "licenseType": "Light Commercial (LMV-TR)", "licenseIssueDate": "Dec 03, 2022",
+            "licenseExpiryDate": "Dec 03, 2029", "licenseDocument": "KA01202100889_LMV.pdf", "documentVerified": True,
+            "accountActive": True, "vehicle": "Unassigned", "status": "Available", "completedTrips": 19,
+            "successfulDeliveries": 19, "delayedDeliveries": 0, "onTimeRate": 100, "totalDistanceKm": 4120,
+            "currentLocation": "HSR Layout Depot, Bengaluru", "speed": 0, "nextStop": "Standby relief driver", "eta": "—",
+        },
     ],
     "maintenance": [
         {"id": "WO-083", "vehicle": "VH-1026", "name": "Mahindra Bolero Pik-Up", "service": "Brake inspection", "due": "2026-11-28", "status": "Scheduled"},
         {"id": "WO-081", "vehicle": "VH-1031", "name": "Ashok Leyland Dost", "service": "Oil and filter change", "due": "2026-12-02", "status": "Due soon"},
         {"id": "WO-076", "vehicle": "VH-1038", "name": "Tata Ace Gold", "service": "Tyre rotation", "due": "2026-12-10", "status": "Scheduled"},
+        {"id": "WO-075", "vehicle": "VH-1042", "name": "Mercedes Sprinter", "service": "Engine Servicing", "due": "2026-11-12", "status": "Completed"},
+        {"id": "WO-074", "vehicle": "VH-1019", "name": "Force Traveller", "service": "General Servicing", "due": "2026-12-14", "status": "Scheduled"},
+        {"id": "WO-073", "vehicle": "VH-1018", "name": "Eicher Pro 2049", "service": "Oil Change", "due": "2026-12-09", "status": "Scheduled"},
+        {"id": "WO-072", "vehicle": "VH-1017", "name": "BharatBenz 1217C", "service": "Brake Inspection", "due": "2026-12-16", "status": "Scheduled"},
+        {"id": "WO-071", "vehicle": "VH-1016", "name": "Tata 407 Gold", "service": "Tyre Replacement", "due": "2026-12-18", "status": "Scheduled"},
+        {"id": "WO-070", "vehicle": "VH-1015", "name": "Maruti Super Carry", "service": "General Servicing", "due": "2026-11-18", "status": "Completed"},
+        {"id": "WO-069", "vehicle": "VH-1014", "name": "Piaggio Porter 1000", "service": "Unexpected Repairs", "due": "2026-10-28", "status": "Completed"},
+        {"id": "WO-068", "vehicle": "VH-1013", "name": "Tata Ultra T.7 Electric", "service": "General Servicing", "due": "2026-12-22", "status": "Scheduled"},
+        {"id": "WO-067", "vehicle": "VH-1012", "name": "Mahindra Furio 7", "service": "Engine Servicing", "due": "2026-12-24", "status": "Scheduled"},
+        {"id": "WO-066", "vehicle": "VH-1011", "name": "Ashok Leyland Bada Dost", "service": "Oil Change", "due": "2026-11-15", "status": "Completed"},
+        {"id": "WO-065", "vehicle": "VH-1010", "name": "Tata Intra V30", "service": "Engine Servicing", "due": "2026-11-29", "status": "In Progress"},
+        {"id": "WO-064", "vehicle": "VH-1009", "name": "Isuzu D-Max S-Cab", "service": "Brake Inspection", "due": "2026-12-27", "status": "Scheduled"},
     ],
     "settings": {
         "company": "Northstar Logistics",
@@ -513,21 +1229,33 @@ EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 def load_db() -> Dict[str, Any]:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if not DATA_FILE.exists():
-        DATA_FILE.write_text(json.dumps(SEED, indent=2), encoding="utf-8")
+        initial = deepcopy(SEED)
+        initial["_seed15Applied"] = True
+        ensure_milestone3_seed(initial)
+        DATA_FILE.write_text(json.dumps(initial, indent=2), encoding="utf-8")
     try:
         value = json.loads(DATA_FILE.read_text(encoding="utf-8"))
         for key in ("users", "drivers", "maintenance", "vehicles", "trips", "shipments", "locationPings"):
             if key not in value or value[key] is None:
                 value[key] = deepcopy(SEED.get(key, []))
+        if not value.get("_seed15Applied"):
+            for key in ("vehicles", "drivers", "trips", "shipments", "locationPings", "maintenance"):
+                existing_ids = {item.get("id") for item in value[key] if isinstance(item, dict)}
+                for seed_item in SEED.get(key, []):
+                    if seed_item.get("id") not in existing_ids:
+                        value[key].append(deepcopy(seed_item))
+            value["_seed15Applied"] = True
         if "settings" not in value or not value["settings"]:
             value["settings"] = deepcopy(SEED["settings"])
         else:
             for sk, sv in SEED["settings"].items():
                 value["settings"].setdefault(sk, sv)
         ensure_milestone3_seed(value)
+        DATA_FILE.write_text(json.dumps(value, indent=2), encoding="utf-8")
         return value
     except Exception:
         fallback = deepcopy(SEED)
+        fallback["_seed15Applied"] = True
         ensure_milestone3_seed(fallback)
         return fallback
 
@@ -721,20 +1449,84 @@ def password_matches(password: str, stored: str) -> bool:
     return len(actual) == len(expected) and hmac.compare_digest(actual, expected)
 
 
+revoked_tokens: Set[str] = set()
+
+
+def _b64url_encode(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _b64url_decode(text: str) -> bytes:
+    pad = "=" * (-len(text) % 4)
+    return base64.urlsafe_b64decode(text + pad)
+
+
+def _jwt_secret() -> bytes:
+    secret = os.environ.get("SECRET_KEY") or db.get("jwtSecret")
+    if not secret:
+        secret = secrets.token_hex(32)
+        db["jwtSecret"] = secret
+        save_db()
+    return secret.encode("utf-8")
+
+
+def _sign_jwt(user: Dict[str, Any], ttl_seconds: int = 60 * 60 * 24 * 7) -> str:
+    header = _b64url_encode(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode("utf-8"))
+    now = int(time.time())
+    payload = _b64url_encode(
+        json.dumps(
+            {
+                "sub": user["id"],
+                "email": user["email"],
+                "role": user["role"],
+                "iat": now,
+                "exp": now + ttl_seconds,
+            },
+            separators=(",", ":"),
+        ).encode("utf-8")
+    )
+    signing_input = f"{header}.{payload}".encode("ascii")
+    sig = _b64url_encode(hmac.new(_jwt_secret(), signing_input, hashlib.sha256).digest())
+    return f"{header}.{payload}.{sig}"
+
+
+def _verify_jwt(token: str) -> Optional[Dict[str, Any]]:
+    if not token or token in revoked_tokens or token.count(".") != 2:
+        return None
+    try:
+        header_b64, payload_b64, sig_b64 = token.split(".")
+        signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+        expected_sig = _b64url_encode(hmac.new(_jwt_secret(), signing_input, hashlib.sha256).digest())
+        if not hmac.compare_digest(sig_b64, expected_sig):
+            return None
+        claims = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
+        if int(claims.get("exp", 0)) <= int(time.time()):
+            return None
+        return claims
+    except Exception:
+        return None
+
+
 def issue_session(user: Dict[str, Any]) -> Dict[str, Any]:
-    token = secrets.token_hex(32)
+    token = _sign_jwt(user)
     sessions[token] = {"user_id": user["id"], "expires": time.time() + 60 * 60 * 24 * 7}
-    return {"token": token, "user": safe_user(user)}
+    return {"token": token, "token_type": "bearer", "user": safe_user(user)}
 
 
 def resolve_user_from_token(token: str) -> Optional[Dict[str, Any]]:
-    if not token:
+    if not token or token in revoked_tokens:
         return None
-    session = sessions.get(token)
-    if not session or session["expires"] <= time.time():
-        sessions.pop(token, None)
-        return None
-    user = next((item for item in db["users"] if item["id"] == session["user_id"]), None)
+    user_id = None
+    claims = _verify_jwt(token)
+    if claims:
+        user_id = claims.get("sub")
+    else:
+        session = sessions.get(token)
+        if not session or session["expires"] <= time.time():
+            sessions.pop(token, None)
+            return None
+        user_id = session["user_id"]
+    user = next((item for item in db["users"] if item["id"] == user_id), None)
     if not user:
         sessions.pop(token, None)
         return None
@@ -1361,6 +2153,64 @@ async def auth_login(payload: Dict[str, Any]):
     return issue_session(user)
 
 
+@app.post("/api/auth/token")
+async def oauth2_token(request: Request):
+    raw_body = (await request.body()).decode("utf-8", errors="ignore")
+    content_type = (request.headers.get("content-type") or "").lower()
+    if "application/json" in content_type:
+        data = json.loads(raw_body or "{}")
+        email = str(data.get("username") or data.get("email") or "").strip().lower()
+        password = str(data.get("password") or "")
+    else:
+        parsed = urllib.parse.parse_qs(raw_body)
+        email = str((parsed.get("username") or parsed.get("email") or [""])[0]).strip().lower()
+        password = str((parsed.get("password") or [""])[0])
+    user = next((u for u in db["users"] if u["email"] == email), None)
+    if not user or not password_matches(password, user.get("passwordHash", "")):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    session_data = issue_session(user)
+    return {
+        "access_token": session_data["token"],
+        "token_type": "bearer",
+        "user": session_data["user"],
+    }
+
+
+@app.post("/api/auth/change-password")
+async def auth_change_password(payload: Dict[str, Any], user: Dict[str, Any] = Depends(get_current_user)):
+    current_password = str(payload.get("currentPassword") or "")
+    new_password = str(payload.get("newPassword") or "")
+    if not password_matches(current_password, user.get("passwordHash", "")):
+        raise HTTPException(status_code=400, detail="Current password is incorrect.")
+    if len(new_password) < 8 or len(new_password) > 200:
+        raise HTTPException(status_code=400, detail="New password must be between 8 and 200 characters.")
+    if current_password == new_password:
+        raise HTTPException(status_code=400, detail="New password must be different from your current password.")
+    user["passwordHash"] = password_hash(new_password)
+    save_db()
+    return {"ok": True, "message": "Password updated successfully."}
+
+
+@app.post("/api/auth/reset-password")
+async def auth_reset_password(payload: Dict[str, Any]):
+    email = str(payload.get("email") or "").strip().lower()
+    new_password = str(payload.get("newPassword") or "")
+    if not EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Enter a valid work email address.")
+    if len(new_password) < 8 or len(new_password) > 200:
+        raise HTTPException(status_code=400, detail="New password must be at least 8 characters.")
+    user = next((u for u in db["users"] if u["email"] == email), None)
+    if not user:
+        raise HTTPException(status_code=404, detail="No account was found with that email address.")
+    user["passwordHash"] = password_hash(new_password)
+    save_db()
+    return {"ok": True, "message": "Password reset successfully. You can now sign in."}
+
+
 @app.get("/api/auth/me")
 async def auth_me(user: Dict[str, Any] = Depends(get_current_user)):
     return {"user": safe_user(user)}
@@ -1369,7 +2219,9 @@ async def auth_me(user: Dict[str, Any] = Depends(get_current_user)):
 @app.post("/api/auth/logout")
 async def auth_logout(authorization: Optional[str] = Header(default=None)):
     token = re.sub(r"^Bearer\s+", "", authorization or "", flags=re.IGNORECASE).strip()
-    sessions.pop(token, None)
+    if token:
+        revoked_tokens.add(token)
+        sessions.pop(token, None)
     return {"ok": True}
 
 
@@ -1998,8 +2850,170 @@ async def update_settings(payload: Dict[str, Any], user: Dict[str, Any] = Depend
     for key in ("company", "baseCity", "currency", "gpsGatewayProvider", "gpsIngestionSecret", "googleMapsApiKey"):
         if isinstance(payload.get(key), str):
             db["settings"][key] = payload[key][:160]
+    for bool_key in ("emailAlerts", "smsAlerts", "pushAlerts"):
+        if bool_key in payload:
+            db["settings"][bool_key] = bool(payload[bool_key])
     save_db()
     return db["settings"]
+
+
+# --- Notifications & Multi-Channel Dispatch (In-App, Email, SMS, Push) ---
+def _compute_active_alerts() -> List[Dict[str, Any]]:
+    alerts: List[Dict[str, Any]] = []
+    for t in db.get("trips", []):
+        if t.get("status") == "Delayed":
+            alerts.append({
+                "id": f"trip-{t['id']}",
+                "category": "Delivery Delay",
+                "title": f"Trip {t['id']} is delayed",
+                "message": f"{t.get('from', '')} to {t.get('to', '')} · {t.get('driver', 'Unassigned')} (ETA {t.get('eta', '—')})",
+                "tone": "amber",
+                "severity": "Warning",
+            })
+    for m in db.get("maintenance", []):
+        if m.get("status") not in ("Complete", "Completed", "Cancelled"):
+            alerts.append({
+                "id": f"maint-{m['id']}",
+                "category": "Maintenance Due",
+                "title": f"Service due {m.get('scheduledDate') or m.get('due', '')}",
+                "message": f"{m.get('name', m.get('vehicle', ''))} · {m.get('service') or m.get('category', 'Service')}",
+                "tone": "violet",
+                "severity": "Reminder",
+            })
+    for v in db.get("vehicles", []):
+        if float(v.get("fuel", 100)) < 40:
+            alerts.append({
+                "id": f"fuel-{v['id']}",
+                "category": "Low Fuel",
+                "title": f"Fuel level is low ({v.get('plate', v['id'])})",
+                "message": f"{v.get('name', v['id'])} · {v.get('fuel', 0)}% remaining",
+                "tone": "rose",
+                "severity": "Alert",
+            })
+    return alerts
+
+
+def _send_smtp_email_if_configured(recipient: str, subject: str, body: str) -> str:
+    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    if not smtp_host or not EMAIL_RE.match(recipient):
+        return "Simulated (configure SMTP_HOST for live mail)"
+    smtp_port = int((os.environ.get("SMTP_PORT") or "587").strip())
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+    if "gmail.com" in smtp_host.lower():
+        smtp_pass = smtp_pass.replace(" ", "")
+    sender = (os.environ.get("SMTP_FROM") or smtp_user or "alerts@fleetflow.local").strip()
+    msg = EmailMessage()
+    msg["From"] = sender
+    msg["To"] = recipient
+    msg["Subject"] = subject
+    msg.set_content(body)
+    try:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=5) as server:
+            server.starttls()
+            if smtp_user and smtp_pass:
+                server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+        return "Delivered via SMTP"
+    except Exception as exc:
+        return f"SMTP fallback logged ({type(exc).__name__})"
+
+
+def _send_twilio_sms_if_configured(phone: str, body: str) -> str:
+    sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+    token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+    from_num = os.environ.get("TWILIO_PHONE_NUMBER", "").strip()
+    to_num = re.sub(r"[\s\-()]+", "", phone or "")
+    if re.fullmatch(r"\d{10}", to_num):
+        to_num = f"+91{to_num}"
+    if not sid or not token or not from_num:
+        return "Simulated (configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER)"
+    if not to_num.startswith("+"):
+        return "Simulated (enter phone in E.164 format, e.g. +917093029538)"
+    url = f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
+    form_data = urllib.parse.urlencode({"From": from_num, "To": to_num, "Body": body}).encode("utf-8")
+    auth_raw = base64.b64encode(f"{sid}:{token}".encode("utf-8")).decode("ascii")
+    req = urllib.request.Request(
+        url,
+        data=form_data,
+        headers={
+            "Authorization": f"Basic {auth_raw}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            if 200 <= resp.status < 300:
+                return "Delivered via Twilio SMS"
+            return f"Twilio HTTP {resp.status}"
+    except Exception as exc:
+        return f"SMS fallback logged ({type(exc).__name__})"
+
+
+@app.get("/api/notifications")
+async def list_notifications(user: Dict[str, Any] = Depends(get_current_user)):
+    alerts = _compute_active_alerts()
+    settings = db.get("settings", {})
+    return {
+        "alerts": alerts,
+        "channels": {
+            "inApp": True,
+            "email": bool(settings.get("emailAlerts", True)),
+            "sms": bool(settings.get("smsAlerts", True)),
+            "push": bool(settings.get("pushAlerts", True)),
+        },
+        "logs": db.get("notificationLogs", [])[:30],
+    }
+
+
+@app.post("/api/notifications/dispatch", status_code=201)
+async def dispatch_notification(payload: Dict[str, Any], user: Dict[str, Any] = Depends(get_current_user)):
+    title = str(payload.get("title") or "FleetFlow Operational Alert").strip()[:120]
+    message = str(payload.get("message") or "").strip()[:300]
+    channels = payload.get("channels") or ["in_app", "email", "sms", "push"]
+    recipient = str(payload.get("recipient") or user.get("email") or "ops@fleetflow.local").strip()[:120]
+    phone = str(payload.get("phone") or "").strip()[:32]
+    if not message:
+        raise HTTPException(status_code=400, detail="Notification message is required.")
+
+    valid_channels = [c for c in channels if c in ("in_app", "email", "sms", "push")]
+    if not valid_channels:
+        valid_channels = ["in_app"]
+
+    created_logs = []
+    now_iso = datetime.now(timezone.utc).isoformat()
+    for ch in valid_channels:
+        if ch == "email":
+            delivery_note = _send_smtp_email_if_configured(recipient, f"[FleetFlow] {title}", message)
+        elif ch == "sms":
+            delivery_note = _send_twilio_sms_if_configured(phone, f"[FleetFlow] {title}: {message}")
+        elif ch == "push":
+            delivery_note = "Broadcast to WebSocket / Browser Push subscribers"
+        else:
+            delivery_note = "Recorded in workspace inbox"
+
+        entry = {
+            "id": f"NTF-{str(int(time.time() * 1000))[-4:]}-{ch[:2].upper()}",
+            "channel": ch,
+            "title": title,
+            "message": message,
+            "recipient": phone if ch == "sms" and phone else recipient,
+            "status": "Delivered",
+            "detail": delivery_note,
+            "triggeredBy": user.get("name", "System"),
+            "sentAt": now_iso,
+        }
+        db.setdefault("notificationLogs", []).insert(0, entry)
+        created_logs.append(entry)
+
+    del db["notificationLogs"][60:]
+    save_db()
+    await ws_manager.broadcast(
+        "notification_dispatched",
+        {"title": title, "message": message, "channels": valid_channels},
+    )
+    return {"ok": True, "dispatched": created_logs}
 
 
 # --- Drivers (Full Milestone 2 Profile & Admin Actions) ---
@@ -2052,6 +3066,152 @@ async def create_driver(payload: Dict[str, Any], user: Dict[str, Any] = Depends(
     return record
 
 
+def _append_driver_activity(driver: Dict[str, Any], action: str, detail: str, actor: str = "System") -> Dict[str, Any]:
+    entry = {
+        "id": f"ACT-{str(int(time.time() * 1000))[-5:]}",
+        "driverId": driver["id"],
+        "driverName": driver["name"],
+        "action": action,
+        "detail": detail,
+        "actor": actor,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+    db.setdefault("driverActivityLogs", []).insert(0, entry)
+    del db["driverActivityLogs"][200:]
+    return entry
+
+
+def _ensure_driver_logs_seeded(driver: Dict[str, Any]) -> None:
+    att_list = db.setdefault("attendanceLogs", [])
+    act_list = db.setdefault("driverActivityLogs", [])
+    if not any(a.get("driverId") == driver["id"] for a in att_list):
+        today = datetime.now(timezone.utc).date()
+        for offset, status_val in ((2, "Present"), (1, "Present"), (0, "Present" if driver.get("status") != "Off Duty" else "Off Duty")):
+            day = (today - timedelta(days=offset)).isoformat()
+            att_list.append({
+                "id": f"ATT-{driver['id'][-3:]}-{offset}",
+                "driverId": driver["id"],
+                "date": day,
+                "checkIn": "08:30 IST" if status_val == "Present" else "—",
+                "checkOut": "18:15 IST" if offset > 0 and status_val == "Present" else ("Active Shift" if status_val == "Present" else "—"),
+                "status": status_val,
+                "hoursWorked": 9.75 if offset > 0 and status_val == "Present" else (4.5 if status_val == "Present" else 0.0),
+                "notes": "Scheduled depot shift",
+            })
+        save_db()
+    if not any(a.get("driverId") == driver["id"] for a in act_list):
+        _append_driver_activity(
+            driver,
+            "Shift Initialized",
+            f"Duty status: {driver.get('status', 'Available')} · Vehicle: {driver.get('vehicle', 'Unassigned')}",
+            "System",
+        )
+        save_db()
+
+
+@app.get("/api/drivers/{driver_id}/logs")
+async def get_driver_logs(driver_id: str, user: Dict[str, Any] = Depends(get_current_user)):
+    driver = next((d for d in db["drivers"] if d["id"] == driver_id), None)
+    if not driver:
+        raise HTTPException(status_code=404, detail="Driver not found")
+    if user["role"] == "driver" and driver["name"] != user["name"]:
+        raise forbidden()
+    _ensure_driver_logs_seeded(driver)
+    attendance = [a for a in db.get("attendanceLogs", []) if a.get("driverId") == driver_id]
+    attendance.sort(key=lambda x: x.get("date", ""), reverse=True)
+    activities = [a for a in db.get("driverActivityLogs", []) if a.get("driverId") == driver_id][:25]
+    return {"attendance": attendance, "activities": activities}
+
+
+@app.post("/api/drivers/{driver_id}/attendance", status_code=201)
+async def record_driver_attendance(driver_id: str, payload: Dict[str, Any], user: Dict[str, Any] = Depends(get_current_user)):
+    driver = next((d for d in db["drivers"] if d["id"] == driver_id), None)
+    if not driver:
+        raise HTTPException(status_code=404, detail="Driver not found")
+    if user["role"] == "driver" and driver["name"] != user["name"]:
+        raise forbidden()
+    if user["role"] not in ("admin", "fleet_manager", "dispatcher", "driver"):
+        raise forbidden()
+
+    action = str(payload.get("action") or "Clock In").strip()
+    notes = str(payload.get("notes") or "").strip()[:160]
+    now_utc = datetime.now(timezone.utc)
+    today_str = now_utc.date().isoformat()
+    ist_now = (now_utc + timedelta(hours=5, minutes=30)).strftime("%H:%M IST")
+    att_list = db.setdefault("attendanceLogs", [])
+    today_row = next((a for a in att_list if a.get("driverId") == driver_id and a.get("date") == today_str), None)
+
+    if action == "Clock In":
+        if today_row:
+            today_row["checkIn"] = today_row.get("checkIn") if today_row.get("checkIn") not in (None, "", "—") else ist_now
+            today_row["checkOut"] = "Active Shift"
+            today_row["status"] = "Present"
+            if notes:
+                today_row["notes"] = notes
+        else:
+            today_row = {
+                "id": f"ATT-{str(int(time.time() * 1000))[-4:]}",
+                "driverId": driver_id,
+                "date": today_str,
+                "checkIn": ist_now,
+                "checkOut": "Active Shift",
+                "status": "Present",
+                "hoursWorked": 0.0,
+                "notes": notes or "Checked in via FleetFlow",
+            }
+            att_list.insert(0, today_row)
+        if driver.get("status") == "Off Duty":
+            driver["status"] = "Available"
+    elif action == "Clock Out":
+        if today_row:
+            today_row["checkOut"] = ist_now
+            today_row["hoursWorked"] = round(max(1.0, float(today_row.get("hoursWorked") or 8.0)), 2)
+            if notes:
+                today_row["notes"] = notes
+        else:
+            today_row = {
+                "id": f"ATT-{str(int(time.time() * 1000))[-4:]}",
+                "driverId": driver_id,
+                "date": today_str,
+                "checkIn": ist_now,
+                "checkOut": ist_now,
+                "status": "Present",
+                "hoursWorked": 8.0,
+                "notes": notes or "Shift completed",
+            }
+            att_list.insert(0, today_row)
+        driver["status"] = "Off Duty"
+    else:
+        status_label = action if action in ("Present", "On Leave", "Half Day", "Off Duty") else "Present"
+        if today_row:
+            today_row["status"] = status_label
+            if notes:
+                today_row["notes"] = notes
+        else:
+            today_row = {
+                "id": f"ATT-{str(int(time.time() * 1000))[-4:]}",
+                "driverId": driver_id,
+                "date": today_str,
+                "checkIn": "—" if status_label == "On Leave" else ist_now,
+                "checkOut": "—" if status_label == "On Leave" else "Active Shift",
+                "status": status_label,
+                "hoursWorked": 4.0 if status_label == "Half Day" else (0.0 if status_label == "On Leave" else 8.0),
+                "notes": notes or f"Marked {status_label}",
+            }
+            att_list.insert(0, today_row)
+        if status_label in ("On Leave", "Off Duty"):
+            driver["status"] = "Off Duty"
+
+    activity = _append_driver_activity(
+        driver,
+        f"Attendance: {action}",
+        notes or f"Recorded {action} at {ist_now}",
+        user.get("name", "System"),
+    )
+    save_db()
+    return {"attendance": today_row, "activity": activity, "driver": driver}
+
+
 @app.patch("/api/drivers/{driver_id}")
 async def update_driver(driver_id: str, payload: Dict[str, Any], user: Dict[str, Any] = Depends(get_current_user)):
     if user["role"] not in ("admin", "fleet_manager"):
@@ -2090,6 +3250,12 @@ async def update_driver(driver_id: str, payload: Dict[str, Any], user: Dict[str,
         target_v = next((v for v in db["vehicles"] if v["id"] == payload["vehicle"]), None)
         if target_v:
             target_v["driver"] = driver["name"]
+    _append_driver_activity(
+        driver,
+        "Profile Updated",
+        f"Updated fields: {', '.join(k for k in payload.keys() if k != 'avatar') or 'details'}",
+        user.get("name", "Admin"),
+    )
     save_db()
     return driver
 
